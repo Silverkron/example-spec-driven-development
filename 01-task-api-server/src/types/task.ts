@@ -1,33 +1,33 @@
 /**
- * Task domain types for the Taskly API.
+ * Tipi di dominio Task per le API Taskly.
  *
- * These interfaces are the source of truth for the Task entity across all
- * layers of the application (routes, services, tests).
+ * Queste interfacce sono la fonte di verità per l'entità Task in tutti i
+ * livelli dell'applicazione (route, service, test).
  *
- * See spec: .specify/specs/001-task-api/spec.md
- * See plan: .specify/specs/001-task-api/plan.md — Data Model section
+ * Spec: .specify/specs/001-task-api/spec.md
+ * Piano: .specify/specs/001-task-api/plan.md — sezione Modello dei Dati
  */
 
-// Implements FR-03: valid task statuses (see spec.md)
+// Implementa RF-03: stati validi di un'attività (vedi spec.md)
 export type TaskStatus = 'todo' | 'in-progress' | 'done';
 
-// Implements FR-01, FR-03, FR-07, FR-08 (see spec.md)
+// Implementa RF-01, RF-03, RF-07, RF-08 (vedi spec.md)
 export interface Task {
-  id: string;            // UUID — assigned on creation, never changes (FR-08)
-  title: string;         // non-empty string (FR-01)
-  description?: string;  // optional free text (FR-01)
-  status: TaskStatus;    // defaults to 'todo' on creation (FR-03)
-  createdAt: string;     // ISO 8601 timestamp (FR-07)
-  updatedAt: string;     // ISO 8601 timestamp, updated on every PATCH (FR-07)
+  id: string;            // UUID — assegnato alla creazione, non cambia mai (RF-08)
+  title: string;         // stringa non vuota (RF-01)
+  description?: string;  // testo libero opzionale (RF-01)
+  status: TaskStatus;    // default 'todo' alla creazione (RF-03)
+  createdAt: string;     // timestamp ISO 8601 (RF-07)
+  updatedAt: string;     // timestamp ISO 8601, aggiornato ad ogni PATCH (RF-07)
 }
 
-// Input shape for POST /tasks — title required, description optional (FR-01)
+// Forma dell'input per POST /tasks — title obbligatorio, description opzionale (RF-01)
 export interface CreateTaskInput {
   title: string;
   description?: string;
 }
 
-// Input shape for PATCH /tasks/:id — all fields optional (FR-05)
+// Forma dell'input per PATCH /tasks/:id — tutti i campi opzionali (RF-05)
 export interface UpdateTaskInput {
   title?: string;
   description?: string;

@@ -1,53 +1,53 @@
-# Taskly Notification Service — Project Constitution
+# Taskly Notification Service — Constitution del Progetto
 
-This constitution governs the Taskly Notification Service: a standalone microservice responsible for delivering in-app and email notifications when task events occur. It runs as a separate process from the Taskly API server and communicates over HTTP.
+Questa constitution governa il Taskly Notification Service: un microservizio autonomo responsabile della consegna di notifiche in-app e via email quando si verificano eventi sulle attività. Viene eseguito come processo separato dal server API di Taskly e comunica tramite HTTP.
 
-This constitution is specific to the notification service. For the Taskly API server, see `../../../01-task-api-server/.specify/memory/constitution.md`. Some principles are shared; others are specific to this service's context.
-
----
-
-## Code Quality
-
-- **TypeScript strict mode is required.** No `any` types. No untyped function parameters. All exported functions and class methods must have explicit return types.
-- **ESLint is enforced.** The notification service shares the team's ESLint configuration. No inline rule disables without a documented reason.
-- **No dead code.** Do not add placeholder handlers, stub notification channels, or commented-out delivery logic. If a channel (e.g., SMS) is not in scope, do not scaffold it.
+Questa constitution è specifica del notification service. Per il server API di Taskly, vedi `../../../01-task-api-server/.specify/memory/constitution.md`. Alcuni principi sono condivisi; altri sono specifici al contesto di questo service.
 
 ---
 
-## Architecture
+## Qualità del Codice
 
-- **Single responsibility per module.** The notification service has one job: receive a notification event over HTTP and deliver it. It does not own task data. It does not persist notification history in this iteration. It does not orchestrate business logic on behalf of the API server.
-- **Routes handle HTTP, services handle delivery logic.** The same separation applies here as in the API server. A route handler parses the incoming request and calls the notification service. The notification service decides how to deliver the notification (email, log, etc.).
-- **Types define contracts — especially inter-service contracts.** The shape of the HTTP request body that the API server sends to this service is defined as a TypeScript interface (`NotificationPayload`). This contract must not be changed without a corresponding change on the API server side.
-- **No logic in `server.ts`.** The server file only wires middleware, mounts routes, and starts the listener.
+- **TypeScript strict mode è obbligatorio.** Nessun tipo `any`. Nessun parametro di funzione non tipizzato. Tutti i metodi di funzione e classe esportati devono avere tipi di ritorno espliciti.
+- **ESLint è imposto.** Il notification service condivide la configurazione ESLint del team. Nessuna disabilitazione inline delle regole senza una ragione documentata.
+- **Nessun codice morto.** Non aggiungere handler placeholder, canali di notifica stub o logica di delivery commentata. Se un canale (es. SMS) non è in scope, non crearne lo scaffold.
+
+---
+
+## Architettura
+
+- **Singola responsabilità per modulo.** Il notification service ha un solo compito: ricevere un evento di notifica via HTTP e consegnarlo. Non possiede i dati delle attività. Non persiste la cronologia delle notifiche in questa iterazione. Non orchestra logica di business per conto del server API.
+- **Le route gestiscono HTTP, i service gestiscono la logica di delivery.** La stessa separazione si applica qui come nel server API. Un route handler analizza la richiesta in arrivo e chiama il notification service. Il notification service decide come consegnare la notifica (email, log, ecc.).
+- **I tipi definiscono i contratti — specialmente i contratti inter-servizio.** La forma del corpo della richiesta HTTP che il server API invia a questo service è definita come interfaccia TypeScript (`NotificationPayload`). Questo contratto non deve essere cambiato senza un cambiamento corrispondente sul lato del server API.
+- **Nessuna logica in `server.ts`.** Il file server collega solo middleware, monta le route e avvia il listener.
 
 ---
 
 ## Testing
 
-- **Unit tests for the notification service layer.** The `NotificationService` class must be unit-testable without starting an HTTP server or making real delivery attempts. Use dependency injection for the delivery channel so it can be replaced with a test double.
-- **Integration tests for the `POST /notify` route.** The route must be tested with a real HTTP request (using Supertest or equivalent) to verify the full request-to-response cycle.
-- **Tests must not send real emails or make external HTTP calls.** Any external delivery attempt must be wrapped in an injectable interface so tests can swap in a no-op implementation.
+- **Unit test per il layer del notification service.** La classe `NotificationService` deve essere testabile con unit test senza avviare un server HTTP o effettuare tentativi di delivery reali. Usa la dependency injection per il canale di delivery affinché possa essere sostituito con un test double.
+- **Integration test per la route `POST /notify`.** La route deve essere testata con una richiesta HTTP reale (usando Supertest o equivalente) per verificare l'intero ciclo richiesta-risposta.
+- **I test non devono inviare email reali né effettuare chiamate HTTP esterne.** Qualsiasi tentativo di delivery esterno deve essere racchiuso in un'interfaccia iniettabile affinché i test possano sostituirla con un'implementazione no-op.
 
 ---
 
-## Error Handling
+## Gestione degli Errori
 
-- **Invalid payloads return 400.** If the incoming request body is missing required fields or contains unexpected types, the service returns HTTP 400 with a JSON error body.
-- **Delivery failures do not crash the service.** If the delivery attempt fails (e.g., email gateway is unreachable), the service logs the error and returns an appropriate HTTP response (500) — it does not let the exception propagate unhandled.
-- **No leaking of internal state.** Stack traces and internal error messages must not appear in HTTP responses.
-
----
-
-## Inter-Service Communication
-
-- **Plain HTTP fetch — no message broker.** Communication between the API server and the notification service is via synchronous HTTP POST. Message queues, event buses, and pub/sub patterns are out of scope for this iteration.
-- **The API server is the caller, this service is the receiver.** This service never initiates outbound calls to the API server. The dependency direction is one-way.
-- **The notification endpoint is fire-and-forget from the API server's perspective.** The API server calls `POST /notify` and does not block on the response when returning a task response to the client. Notification delivery is a side effect, not a prerequisite.
+- **I payload non validi restituiscono 400.** Se il corpo della richiesta in arrivo è privo di campi obbligatori o contiene tipi inaspettati, il service restituisce HTTP 400 con un corpo JSON di errore.
+- **I fallimenti di delivery non mandano in crash il service.** Se il tentativo di delivery fallisce (es. il gateway email non è raggiungibile), il service registra l'errore e restituisce una risposta HTTP appropriata (500) — non lascia propagare l'eccezione non gestita.
+- **Nessuna esposizione dello stato interno.** Stack trace e messaggi di errore interni non devono apparire nelle risposte HTTP.
 
 ---
 
-## Naming Conventions
+## Comunicazione Inter-Servizio
 
-- Consistent with the Taskly API server constitution: `camelCase` for files, `PascalCase` for interfaces, `camelCase` for functions, `SCREAMING_SNAKE_CASE` for constants and environment variables.
-- Notification-specific: event type names use `SCREAMING_SNAKE_CASE` (e.g., `TASK_CREATED`, `TASK_UPDATED`) to distinguish them from entity names at a glance.
+- **HTTP fetch semplice — nessun message broker.** La comunicazione tra il server API e il notification service avviene tramite HTTP POST sincrono. Code di messaggi, event bus e pattern pub/sub sono fuori scope per questa iterazione.
+- **Il server API è il chiamante, questo service è il ricevente.** Questo service non avvia mai chiamate in uscita verso il server API. La direzione della dipendenza è unidirezionale.
+- **L'endpoint di notifica è fire-and-forget dal punto di vista del server API.** Il server API chiama `POST /notify` e non attende la risposta quando restituisce una risposta sull'attività al client. La delivery delle notifiche è un effetto collaterale, non un prerequisito.
+
+---
+
+## Convenzioni di Nomenclatura
+
+- Coerenti con la constitution del server API di Taskly: `camelCase` per i file, `PascalCase` per le interfacce, `camelCase` per le funzioni, `SCREAMING_SNAKE_CASE` per costanti e variabili d'ambiente.
+- Specifiche delle notifiche: i nomi dei tipi di evento usano `SCREAMING_SNAKE_CASE` (es. `TASK_CREATED`, `TASK_UPDATED`) per distinguerli a colpo d'occhio dai nomi delle entità.

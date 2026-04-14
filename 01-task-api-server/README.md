@@ -1,86 +1,86 @@
 # Scenario 1 — Task API Server
 
-## The Story
+## La Storia
 
-The Taskly project has just kicked off. The product manager has shared the requirements: the team needs a REST API that lets team members create, view, update, and delete tasks. There is no existing codebase — this is greenfield development.
+Il progetto Taskly è appena partito. Il product manager ha condiviso i requisiti: il team ha bisogno di una REST API che permetta ai membri del team di creare, visualizzare, aggiornare ed eliminare attività. Non esiste ancora una codebase — questo è sviluppo greenfield.
 
-A developer on the team has decided to apply Spec-Driven Development before writing any code. Their first move is not to open a terminal. It's to open a text editor and write a spec.
+Uno sviluppatore del team ha deciso di applicare lo Spec-Driven Development prima di scrivere qualsiasi codice. La sua prima mossa non è aprire un terminale. È aprire un editor di testo e scrivere una spec.
 
 ---
 
-## Walking Through the Artifacts
+## Guida agli Artefatti
 
-### Step 1: The Constitution
+### Passo 1: La Constitution
 
 **File:** [`.specify/memory/constitution.md`](./.specify/memory/constitution.md)
 
-Before any feature-specific work begins, the developer writes the **constitution** — a document that defines the non-negotiable principles for the entire Taskly project. This is not a spec for a specific feature. It's the project's standing rules: TypeScript strict mode, how errors must be handled, how the codebase must be structured, what tests are required.
+Prima che inizi qualsiasi lavoro specifico per una feature, lo sviluppatore scrive la **constitution** — un documento che definisce i principi non negoziabili per l'intero progetto Taskly. Questo non è una spec per una feature specifica. Sono le regole permanenti del progetto: TypeScript strict mode, come devono essere gestiti gli errori, come deve essere strutturata la codebase, quali test sono richiesti.
 
-The constitution is written once per project (not once per feature) and is included as context in every subsequent AI session. Think of it as a persistent system prompt that keeps the AI operating within the team's established norms, even weeks or months after the project started.
+La constitution viene scritta una volta per progetto (non una volta per feature) e viene inclusa come contesto in ogni sessione AI successiva. Pensala come un prompt di sistema persistente circoscritto a questa codebase: mantiene l'AI all'interno delle norme stabilite dal team, anche settimane o mesi dopo l'inizio del progetto.
 
-Notice that the constitution says nothing about what Taskly does — it only says how it must be built.
+Nota che la constitution non dice nulla su cosa fa Taskly — dice solo come deve essere costruito.
 
-### Step 2: The Spec
+### Passo 2: La Spec
 
 **File:** [`.specify/specs/001-task-api/spec.md`](./.specify/specs/001-task-api/spec.md)
 
-With the constitution in place, the developer writes the spec for the first feature: the task API. The spec describes **what** is being built and **why** — in non-technical terms.
+Con la constitution in vigore, lo sviluppatore scrive la spec per la prima feature: le API dei task. La spec descrive **cosa** si sta costruendo e **perché** — in termini non tecnici.
 
-A few things to notice:
+Alcune cose da notare:
 
-- **The spec does not mention Express.** Or Node.js. Or TypeScript. The tech stack is irrelevant at this phase — the spec captures requirements, not implementation decisions. This is intentional and important. If the team decides to switch from Express to Fastify later, the spec does not change. Only the plan changes.
+- **La spec non menziona Express.** Né Node.js. Né TypeScript. Lo stack tecnologico è irrilevante in questa fase — la spec cattura requisiti, non decisioni implementative. Questo è intenzionale e importante. Se il team decidesse in seguito di passare da Express a Fastify, la spec non cambia. Cambia solo il piano.
 
-- **The Out of Scope section is as important as the requirements.** Explicitly naming what is *not* included prevents scope creep during implementation. When the AI is implementing this spec, it will not add authentication or pagination just because they seem like "obvious" additions — they are explicitly excluded.
+- **La sezione "Fuori Scope" è importante quanto i requisiti.** Nominare esplicitamente cosa *non* è incluso previene lo scope creep durante l'implementazione. Quando l'AI implementa questa spec, non aggiungerà autenticazione o paginazione solo perché sembrano aggiunte "ovvie" — sono esplicitamente escluse.
 
-- **Acceptance criteria are testable.** Each criterion is specific enough that a developer (or an automated test) can verify whether it passes. "The API works correctly" is not an acceptance criterion. "POST /tasks with a missing title field returns HTTP 400 and a JSON error body identifying title as the invalid field" is.
+- **I criteri di accettazione sono verificabili.** Ogni criterio è abbastanza specifico da poter essere verificato da uno sviluppatore (o da un test automatizzato). "Le API funzionano correttamente" non è un criterio di accettazione. "POST /tasks con un campo `title` mancante restituisce HTTP 400 e un corpo JSON che identifica `title` come campo non valido" lo è.
 
-### Step 3: The Plan
+### Passo 3: Il Piano
 
 **File:** [`.specify/specs/001-task-api/plan.md`](./.specify/specs/001-task-api/plan.md)
 
-The plan is where technical decisions appear for the first time. The spec said "the API must support creating a task." The plan says "we will use Express 4.x, the task entity will have these TypeScript interfaces, and the POST /tasks endpoint will accept this request body and return this response shape."
+Il piano è dove le decisioni tecniche appaiono per la prima volta. La spec diceva "le API devono supportare la creazione di un'attività". Il piano dice "useremo Express 4.x, l'entità task avrà queste interfacce TypeScript, e l'endpoint POST /tasks accetterà questo corpo di richiesta e restituirà questa forma di risposta".
 
-A few things to notice:
+Alcune cose da notare:
 
-- **The plan references the spec throughout.** The data model section does not invent requirements — it translates the requirements from the spec into TypeScript types. Every interface field traces back to a functional requirement.
+- **Il piano fa riferimento alla spec per tutto.** La sezione del modello dei dati non inventa requisiti — traduce i requisiti della spec in tipi TypeScript. Ogni campo di interfaccia risale a un requisito funzionale.
 
-- **The constitution check is mandatory.** At the end of the plan, the developer explicitly verifies that every principle in the constitution is satisfied. This is the moment where architectural shortcuts get caught — before any code is written. If the plan violated the constitution (for example, if it put validation logic in the route handler instead of the service), it would be fixed here, not in a code review after hours of implementation work.
+- **Il constitution check è obbligatorio.** Alla fine del piano, lo sviluppatore verifica esplicitamente che ogni principio nella constitution sia soddisfatto. Questo è il momento in cui vengono catturate le scorciatoie architetturali — prima che venga scritto qualsiasi codice. Se il piano violasse la constitution (ad esempio, mettendo la logica di validazione nel route handler invece che nel service), verrebbe corretto qui, non in una code review dopo ore di lavoro di implementazione.
 
-- **The implementation approach is phased.** Rather than describing the code all at once, the plan breaks implementation into four phases. This pacing matters: it means Phase 1 (types) can be fully reviewed before Phase 2 (services) begins. It also makes the task breakdown in the next step more natural.
+- **L'approccio implementativo è a fasi.** Invece di descrivere il codice tutto in una volta, il piano suddivide l'implementazione in quattro fasi. Questo ritmo è importante: significa che la Fase 1 (tipi) può essere completamente revisionata prima che inizi la Fase 2 (service). Rende anche più naturale la suddivisione in attività nel passo successivo.
 
-### Step 4: The Tasks
+### Passo 4: Le Attività
 
 **File:** [`.specify/specs/001-task-api/tasks.md`](./.specify/specs/001-task-api/tasks.md)
 
-The tasks file translates the plan's four phases into 12 granular, implementation-ready items. Each task identifies a file path and a one-sentence description of what to implement. The tasks are designed so that a developer (or AI) can complete each one without needing to ask clarifying questions.
+Il file delle attività traduce le quattro fasi del piano in 12 elementi granulari e pronti per l'implementazione. Ogni attività identifica un percorso file e una descrizione in una frase di cosa implementare. Le attività sono progettate in modo che uno sviluppatore (o un'AI) possa completarne ognuna senza dover fare domande di chiarimento.
 
-Notice that the tasks are already checked off in this repository — they represent the completed state after implementation. In a real project, you would start with all boxes unchecked and check them off as the AI completes each one.
+Nota che le attività sono già spuntate in questo repository — rappresentano lo stato completato dopo l'implementazione. In un progetto reale, inizieresti con tutte le caselle non spuntate e le spunteresti man mano che l'AI completa ognuna.
 
-The Notes section at the bottom defines the dependency order. This is important when working with an AI: if you ask the AI to implement T010 (routes) before T004 (AppError), it will either fail because the import doesn't exist or invent its own error handling — which will conflict with what the constitution requires.
+La sezione Note in fondo definisce l'ordine delle dipendenze. Questo è importante quando si lavora con un'AI: se chiedi all'AI di implementare T010 (routes) prima di T004 (AppError), o fallirà perché l'import non esiste, o inventerà la propria gestione degli errori — che entrerà in conflitto con ciò che richiede la constitution.
 
-### Step 5: The Code
+### Passo 5: Il Codice
 
 **Directory:** [`src/`](./src/)
 
-The TypeScript files are the implementation output. Read them in this order:
+I file TypeScript sono l'output dell'implementazione. Leggili in questo ordine:
 
-1. [`src/types/task.ts`](./src/types/task.ts) — The `Task`, `CreateTaskInput`, and `UpdateTaskInput` interfaces. These are exactly what the plan's data model defined.
-2. [`src/services/taskService.ts`](./src/services/taskService.ts) — The `TaskService` class with all business logic. Notice how every public method has a comment referencing the functional requirement it implements (e.g., `// FR-03`, `// FR-09`).
-3. [`src/routes/tasks.ts`](./src/routes/tasks.ts) — The five route handlers. Each handler is thin: parse the request, call the service, return the response. The route handlers do not contain any validation or business logic.
-4. [`src/server.ts`](./src/server.ts) — The server entry point. Wires together the Express app, mounts the router, and registers error handling. No business logic.
-
----
-
-## SDD Learning Points
-
-**The spec does not mention the tech stack.** The spec for this scenario describes a REST API for task management — but it never mentions Express, Node.js, or TypeScript. That's correct. A spec describes what the system must do, not what it is built with. The tech stack is a plan-phase decision. This separation matters because requirements are more stable than technology choices. If you mix them, you end up rewriting your specs every time you upgrade a dependency.
-
-**The constitution is the first artifact, not the last.** Many teams write coding standards documents after they have already written a lot of code — as a cleanup exercise. SDD inverts this. The constitution is written before any feature work begins, and it is consulted at the end of every plan (the constitution check). This makes the standards load-bearing from day one, not aspirational after the fact.
+1. [`src/types/task.ts`](./src/types/task.ts) — Le interfacce `Task`, `CreateTaskInput` e `UpdateTaskInput`. Sono esattamente quelle definite dal modello dei dati del piano.
+2. [`src/services/taskService.ts`](./src/services/taskService.ts) — La classe `TaskService` con tutta la logica di business. Nota come ogni metodo pubblico abbia un commento che fa riferimento al requisito funzionale che implementa (es. `// FR-03`, `// FR-09`).
+3. [`src/routes/tasks.ts`](./src/routes/tasks.ts) — I cinque route handler. Ogni handler è snello: analizza la richiesta, chiama il service, restituisce la risposta. I route handler non contengono alcuna validazione o logica di business.
+4. [`src/server.ts`](./src/server.ts) — Il punto di ingresso del server. Collega l'app Express, monta il router e registra la gestione degli errori. Nessuna logica di business.
 
 ---
 
-## What's Next
+## Punti Chiave dell'SDD
 
-In Scenario 2, the Taskly team decides to extract notifications into a separate microservice. You'll see how SDD applies to a new service that didn't exist in Scenario 1 — including how a separate service gets its own constitution.
+**La spec non menziona lo stack tecnologico.** La spec per questo scenario descrive una REST API per la gestione delle attività — ma non menziona mai Express, Node.js o TypeScript. Questo è corretto. Una spec descrive cosa deve fare il sistema, non con cosa è costruito. Lo stack tecnologico è una decisione della fase di piano. Questa separazione è importante perché i requisiti sono più stabili delle scelte tecnologiche. Se li mescoli, finisci per riscrivere le spec ogni volta che aggiorni una dipendenza.
 
-**Continue to [Scenario 2 — Notification Service](../02-notification-service/README.md).**
+**La constitution è il primo artefatto, non l'ultimo.** Molti team scrivono documenti sugli standard di codice dopo aver già scritto molto codice — come esercizio di pulizia. L'SDD inverte questo. La constitution viene scritta prima che inizi qualsiasi lavoro su una feature, e viene consultata alla fine di ogni piano (il constitution check). Questo rende gli standard portanti sin dal primo giorno, non aspirazionali a posteriori.
+
+---
+
+## Cosa c'è Dopo
+
+Nello Scenario 2, il team di Taskly decide di estrarre le notifiche in un microservizio separato. Vedrai come l'SDD si applica a un nuovo servizio che non esisteva nello Scenario 1 — incluso come un servizio separato ottiene la propria constitution.
+
+**Continua con [Scenario 2 — Notification Service](../02-notification-service/README.md).**

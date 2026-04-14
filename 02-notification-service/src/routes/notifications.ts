@@ -1,11 +1,11 @@
 /**
- * Notification route handlers.
+ * Route handler delle notifiche.
  *
- * Responsibility: parse HTTP requests, call NotificationService, return responses.
- * No validation logic here — that belongs in NotificationService.
+ * Responsabilità: analizzare le richieste HTTP, chiamare NotificationService, restituire le risposte.
+ * Nessuna logica di validazione qui — appartiene a NotificationService.
  *
- * Constitution: "Routes handle HTTP, services handle delivery logic."
- * See plan: .specify/specs/001-notification-service/plan.md — API Contracts section
+ * Constitution: "Le route gestiscono HTTP, i service gestiscono la logica di delivery."
+ * Piano: .specify/specs/001-notification-service/plan.md — sezione Contratti API
  */
 
 import { Router } from 'express';
@@ -18,8 +18,8 @@ export function createNotificationRouter(service: NotificationService): Router {
 
   /**
    * POST /notify
-   * Receive a notification event from the task API.
-   * See spec AC-01, AC-02, AC-06
+   * Riceve un evento di notifica dall'API delle attività.
+   * Vedi spec CA-01, CA-02, CA-06
    */
   router.post('/notify', async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -32,17 +32,17 @@ export function createNotificationRouter(service: NotificationService): Router {
 
       await service.process(payload);
 
-      // AC-01: 200 with { received: true } on success
+      // CA-01: 200 con { received: true } in caso di successo
       res.status(200).json({ received: true });
     } catch (err) {
-      next(err); // AC-02: AppError(400) / AC-06: AppError(500) handled by error middleware
+      next(err); // CA-02: AppError(400) / CA-06: AppError(500) gestite dal middleware degli errori
     }
   });
 
   /**
    * GET /health
-   * Lightweight health check for deployment infrastructure.
-   * See plan: API Contracts section
+   * Health check leggero per l'infrastruttura di deployment.
+   * Piano: sezione Contratti API
    */
   router.get('/health', (_req: Request, res: Response) => {
     res.status(200).json({ status: 'ok' });

@@ -1,14 +1,14 @@
 /**
- * Task route handlers — updated version for spec 002-task-assignment.
+ * Route handler delle attività — versione aggiornata per la spec 002-task-assignment.
  *
- * CHANGE FROM SCENARIO 1: This file has minimal changes. The route handlers
- * now forward `req.body.assignee` to the service input types. No validation
- * logic was added here — all assignment validation is in TaskService.
+ * MODIFICA RISPETTO ALLO SCENARIO 1: Questo file ha modifiche minime. I route handler
+ * ora inoltrano `req.body.assignee` ai tipi di input del service. Nessuna logica di
+ * validazione aggiunta qui — tutta la validazione dell'assegnazione è in TaskService.
  *
- * Changes are marked with "// NEW" comments.
+ * Le modifiche sono segnate con commenti "// NUOVO".
  *
- * See spec: .specify/specs/002-task-assignment/spec.md
- * See plan: .specify/specs/002-task-assignment/plan.md — Phase 3
+ * Spec: .specify/specs/002-task-assignment/spec.md
+ * Piano: .specify/specs/002-task-assignment/plan.md — Fase 3
  */
 
 import { Router } from 'express';
@@ -21,14 +21,14 @@ export function createTaskRouter(service: TaskService): Router {
 
   /**
    * POST /tasks
-   * CHANGED: CreateTaskInput now includes optional assignee field (T007).
+   * MODIFICATO: CreateTaskInput ora include il campo assignee opzionale (T007).
    */
   router.post('/', (req: Request, res: Response, next: NextFunction) => {
     try {
       const input: CreateTaskInput = {
         title: req.body.title,
         description: req.body.description,
-        assignee: req.body.assignee, // NEW — FR-02: forward assignee if provided
+        assignee: req.body.assignee, // NUOVO — RF-02: inoltra assignee se fornito
       };
       const task = service.create(input);
       res.status(201).json(task);
@@ -38,7 +38,7 @@ export function createTaskRouter(service: TaskService): Router {
   });
 
   /**
-   * GET /tasks — unchanged.
+   * GET /tasks — invariato.
    */
   router.get('/', (_req: Request, res: Response, next: NextFunction) => {
     try {
@@ -50,9 +50,9 @@ export function createTaskRouter(service: TaskService): Router {
   });
 
   /**
-   * GET /tasks/:id — unchanged.
-   * The response now includes assignee when set (FR-06), but the handler itself
-   * doesn't change — it simply returns whatever the service returns.
+   * GET /tasks/:id — invariato.
+   * La risposta ora include assignee quando impostato (RF-06), ma il handler stesso
+   * non cambia — restituisce semplicemente qualsiasi cosa restituisca il service.
    */
   router.get('/:id', (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -65,11 +65,11 @@ export function createTaskRouter(service: TaskService): Router {
 
   /**
    * PATCH /tasks/:id
-   * CHANGED: UpdateTaskInput now includes optional assignee field (T008).
-   * Passing req.body.assignee handles all three cases transparently:
-   *   - undefined (field absent): do not change assignee
-   *   - null (field set to null): clear assignee
-   *   - object: set or replace assignee
+   * MODIFICATO: UpdateTaskInput ora include il campo assignee opzionale (T008).
+   * Passare req.body.assignee gestisce trasparentemente tutti e tre i casi:
+   *   - undefined (campo assente): non cambiare l'assignee
+   *   - null (campo impostato a null): rimuovere l'assignee
+   *   - oggetto: impostare o sostituire l'assignee
    */
   router.patch('/:id', (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -77,7 +77,7 @@ export function createTaskRouter(service: TaskService): Router {
         title: req.body.title,
         description: req.body.description,
         status: req.body.status,
-        assignee: req.body.assignee, // NEW — FR-03, FR-04: forward assignee (null or object)
+        assignee: req.body.assignee, // NUOVO — RF-03, RF-04: inoltra assignee (null o oggetto)
       };
       const task = service.update(req.params.id, input);
       res.status(200).json(task);
@@ -87,7 +87,7 @@ export function createTaskRouter(service: TaskService): Router {
   });
 
   /**
-   * DELETE /tasks/:id — unchanged.
+   * DELETE /tasks/:id — invariato.
    */
   router.delete('/:id', (req: Request, res: Response, next: NextFunction) => {
     try {

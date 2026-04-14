@@ -1,55 +1,55 @@
-# Plan: Taskly Notification Service
+# Piano: Taskly Notification Service
 
 **Spec:** [001-notification-service/spec.md](./spec.md)
-**Status:** Approved
+**Stato:** Approvato
 
 ---
 
-## Technical Context
+## Contesto Tecnico
 
-- **Runtime:** Node.js 20 LTS (same as the task API server — consistent team toolchain)
-- **Language:** TypeScript 5.x, strict mode enabled
-- **HTTP framework:** Express 4.x
-- **Email delivery:** Nodemailer with a transactional SMTP provider in production; stdout logger in development
-- **Environment:** `NODE_ENV`, `PORT` (default `3001`), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `NOTIFICATION_RECIPIENT_EMAIL`
-- **Testing:** Vitest for unit tests, Supertest + Vitest for integration tests
+- **Runtime:** Node.js 20 LTS (uguale al server API delle attività — toolchain coerente del team)
+- **Linguaggio:** TypeScript 5.x, strict mode abilitato
+- **Framework HTTP:** Express 4.x
+- **Delivery email:** Nodemailer con un provider SMTP transazionale in produzione; logger su stdout in sviluppo
+- **Ambiente:** `NODE_ENV`, `PORT` (default `3001`), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `NOTIFICATION_RECIPIENT_EMAIL`
+- **Testing:** Vitest per unit test, Supertest + Vitest per integration test
 
 ---
 
-## Architecture Overview
+## Panoramica Architetturale
 
 ```
-Task API Server (port 3000)
+Server API Taskly (porta 3000)
     |
     | POST /notify  (HTTP fetch, fire-and-forget)
     ↓
-Notification Service (port 3001)
+Notification Service (porta 3001)
     |
     ↓
-[ routes/notifications.ts ]      ← parses request, validates payload, calls service
+[ routes/notifications.ts ]          ← analizza la richiesta, valida il payload, chiama il service
     |
     ↓
-[ services/notificationService.ts ]  ← logs event, selects delivery channel, attempts delivery
+[ services/notificationService.ts ]  ← registra l'evento, seleziona il canale di delivery, tenta la consegna
     |
     ↓
-[ DeliveryChannel interface ]    ← EmailDeliveryChannel (production) | LogDeliveryChannel (development)
+[ interfaccia DeliveryChannel ]    ← EmailDeliveryChannel (produzione) | LogDeliveryChannel (sviluppo)
 ```
 
-`server.ts` wires the Express app and mounts the notification router. It creates the delivery channel based on `NODE_ENV` and injects it into the `NotificationService`.
+`server.ts` collega l'app Express e monta il router delle notifiche. Crea il canale di delivery in base a `NODE_ENV` e lo inietta in `NotificationService`.
 
-The `DeliveryChannel` interface is the key architectural decision: it decouples the service layer from the specific delivery mechanism. This means the service can be unit-tested by injecting a no-op `DeliveryChannel`, and future channels (Slack, SMS) can be added without modifying the service.
+L'interfaccia `DeliveryChannel` è la decisione architetturale chiave: disaccoppia il layer service dal meccanismo di delivery specifico. Questo significa che il service può essere testato con unit test iniettando un `DeliveryChannel` no-op, e futuri canali (Slack, SMS) possono essere aggiunti senza modificare il service.
 
 ---
 
-## Data Model
+## Modello dei Dati
 
 ```typescript
 // types/notification.ts
 
-// FR-02: valid event types
+// RF-02: tipi di evento validi
 type NotificationEventType = 'TASK_CREATED' | 'TASK_UPDATED';
 
-// The payload shape the task API sends to POST /notify (FR-02)
+// La forma del payload che l'API delle attività invia a POST /notify (RF-02)
 interface NotificationPayload {
   eventType: NotificationEventType;
   taskId: string;
@@ -57,7 +57,7 @@ interface NotificationPayload {
   newStatus: string;
 }
 
-// Internal event object, extended with a timestamp for logging (FR-03, FR-04)
+// Oggetto evento interno, esteso con un timestamp per il logging (RF-03, RF-04)
 interface NotificationEvent {
   eventType: NotificationEventType;
   taskId: string;
@@ -66,7 +66,7 @@ interface NotificationEvent {
   receivedAt: string; // ISO 8601
 }
 
-// Delivery channel abstraction — implemented by EmailDeliveryChannel and LogDeliveryChannel
+// Astrazione del canale di delivery — implementata da EmailDeliveryChannel e LogDeliveryChannel
 interface DeliveryChannel {
   deliver(event: NotificationEvent): Promise<void>;
 }
@@ -74,62 +74,62 @@ interface DeliveryChannel {
 
 ---
 
-## API Contracts
+## Contratti API
 
-### Receive a notification event
+### Ricevere un evento di notifica
 
 | | |
 |---|---|
-| **Method** | `POST` |
-| **Path** | `/notify` |
-| **Caller** | Task API server (internal, server-to-server) |
-| **Request body** | `{ "eventType": "TASK_CREATED" \| "TASK_UPDATED", "taskId": "string", "taskTitle": "string", "newStatus": "string" }` |
-| **Success response** | `200 OK` — `{ "received": true }` |
-| **Error responses** | `400 Bad Request` — `{ "error": "eventType is required" }` (or whichever field is missing); `500 Internal Server Error` — `{ "error": "Delivery failed" }` |
+| **Metodo** | `POST` |
+| **Percorso** | `/notify` |
+| **Chiamante** | Server API delle attività (interno, server-to-server) |
+| **Corpo richiesta** | `{ "eventType": "TASK_CREATED" \| "TASK_UPDATED", "taskId": "string", "taskTitle": "string", "newStatus": "string" }` |
+| **Risposta successo** | `200 OK` — `{ "received": true }` |
+| **Risposte errore** | `400 Bad Request` — `{ "error": "eventType is required" }` (o qualsiasi campo mancante); `500 Internal Server Error` — `{ "error": "Delivery failed" }` |
 
 ### Health check
 
 | | |
 |---|---|
-| **Method** | `GET` |
-| **Path** | `/health` |
-| **Request body** | None |
-| **Success response** | `200 OK` — `{ "status": "ok" }` |
+| **Metodo** | `GET` |
+| **Percorso** | `/health` |
+| **Corpo richiesta** | Nessuno |
+| **Risposta successo** | `200 OK` — `{ "status": "ok" }` |
 
-The health check is a lightweight endpoint for deployment infrastructure. The task API can poll it to verify the notification service is reachable before sending events.
+L'health check è un endpoint leggero per l'infrastruttura di deployment. Il server API può fare polling su di esso per verificare che il notification service sia raggiungibile prima di inviare eventi.
 
 ---
 
-## Implementation Approach
+## Approccio Implementativo
 
-### Phase 1: Types and interfaces
-Define `NotificationEventType`, `NotificationPayload`, `NotificationEvent`, and the `DeliveryChannel` interface in `types/notification.ts`.
+### Fase 1: Tipi e interfacce
+Definire `NotificationEventType`, `NotificationPayload`, `NotificationEvent` e l'interfaccia `DeliveryChannel` in `types/notification.ts`.
 
-### Phase 2: Delivery channels
-Implement `LogDeliveryChannel` (logs to stdout, used in development — FR-09) and `EmailDeliveryChannel` (sends via Nodemailer, used in production — FR-04). Both implement `DeliveryChannel`.
+### Fase 2: Canali di delivery
+Implementare `LogDeliveryChannel` (registra su stdout, usato in sviluppo — RF-09) e `EmailDeliveryChannel` (invia via Nodemailer, usato in produzione — RF-04). Entrambi implementano `DeliveryChannel`.
 
-### Phase 3: Notification service
-Implement `NotificationService` with a `process(payload: NotificationPayload): Promise<void>` method. The service validates the payload (FR-07), builds a `NotificationEvent` with a `receivedAt` timestamp (FR-03), logs the event, and delegates delivery to the injected `DeliveryChannel`.
+### Fase 3: Notification service
+Implementare `NotificationService` con un metodo `process(payload: NotificationPayload): Promise<void>`. Il service valida il payload (RF-07), costruisce un `NotificationEvent` con un timestamp `receivedAt` (RF-03), registra l'evento e delega la delivery al `DeliveryChannel` iniettato.
 
-### Phase 4: Route handlers
-Implement `POST /notify` and `GET /health` in `routes/notifications.ts`. The notify handler delegates to `NotificationService.process`. Errors from the service are caught and forwarded to error middleware.
+### Fase 4: Route handler
+Implementare `POST /notify` e `GET /health` in `routes/notifications.ts`. Il handler notify delega a `NotificationService.process`. Gli errori del service vengono catturati e inoltrati al middleware degli errori.
 
-### Phase 5: Server wiring
-Implement `server.ts`: create the Express app, select the delivery channel based on `NODE_ENV`, instantiate `NotificationService`, mount routes, register error middleware, start the listener on `PORT` (default `3001`).
+### Fase 5: Collegamento del server
+Implementare `server.ts`: creare l'app Express, selezionare il canale di delivery in base a `NODE_ENV`, istanziare `NotificationService`, montare le route, registrare il middleware degli errori, avviare il listener su `PORT` (default `3001`).
 
 ---
 
 ## Constitution Check
 
-- ✅ TypeScript strict mode — consistent with Taskly conventions
-- ✅ No `any` types — all payload shapes and service contracts are typed interfaces
-- ✅ Routes handle HTTP, services handle delivery logic — enforced by architecture overview; route handler only parses + delegates
-- ✅ Types define contracts — `NotificationPayload` is the typed inter-service contract; changing it requires a coordinated update on the API server side
-- ✅ No logic in `server.ts` — server only wires dependencies and starts the listener
-- ✅ Unit tests for notification service — `DeliveryChannel` is injectable, enabling test doubles
-- ✅ Integration tests for `POST /notify` — Supertest exercises the full request cycle
-- ✅ Tests must not send real emails — `LogDeliveryChannel` or a custom no-op test double is injected
-- ✅ Invalid payloads return 400 — validated in `NotificationService.process` before delivery
-- ✅ Delivery failures logged and return 500 — FR-08 handled in service and surfaced by error middleware
-- ✅ No stack traces in HTTP responses — global error middleware sanitizes error output
-- ✅ Naming: `camelCase` files, `PascalCase` interfaces, `SCREAMING_SNAKE_CASE` event types
+- ✅ TypeScript strict mode — coerente con le convenzioni di Taskly
+- ✅ Nessun tipo `any` — tutte le forme payload e i contratti service sono interfacce tipizzate
+- ✅ Le route gestiscono HTTP, i service gestiscono la logica di delivery — imposto dalla panoramica architetturale; il route handler solo analizza e delega
+- ✅ I tipi definiscono i contratti — `NotificationPayload` è il contratto inter-servizio tipizzato; cambiarlo richiede un aggiornamento coordinato sul lato del server API
+- ✅ Nessuna logica in `server.ts` — il server collega solo le dipendenze e avvia il listener
+- ✅ Unit test per il notification service — `DeliveryChannel` è iniettabile, abilitando i test double
+- ✅ Integration test per `POST /notify` — Supertest esercita l'intero ciclo della richiesta
+- ✅ I test non devono inviare email reali — `LogDeliveryChannel` o un test double no-op personalizzato viene iniettato
+- ✅ I payload non validi restituiscono 400 — validato in `NotificationService.process` prima della delivery
+- ✅ Fallimenti di delivery registrati e restituzione di 500 — RF-08 gestito nel service e segnalato dal middleware degli errori
+- ✅ Nessun stack trace nelle risposte HTTP — il middleware globale degli errori sanifica l'output degli errori
+- ✅ Nomenclatura: file `camelCase`, interfacce `PascalCase`, tipi di evento `SCREAMING_SNAKE_CASE`

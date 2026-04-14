@@ -1,12 +1,12 @@
 /**
- * Notification service, delivery channels, and AppError.
+ * Notification service, canali di delivery e AppError.
  *
- * NotificationService owns the processing logic: validate, log, deliver.
- * DeliveryChannel implementations are injected — this decouples the service
- * from the specific delivery mechanism and makes unit testing straightforward.
+ * NotificationService possiede la logica di elaborazione: valida, registra, consegna.
+ * Le implementazioni di DeliveryChannel sono iniettate — questo disaccoppia il service
+ * dal meccanismo di delivery specifico e rende semplice il testing con unit test.
  *
- * Constitution: "Routes handle HTTP, services handle delivery logic."
- * See plan: .specify/specs/001-notification-service/plan.md — Phases 2 and 3
+ * Constitution: "Le route gestiscono HTTP, i service gestiscono la logica di delivery."
+ * Piano: .specify/specs/001-notification-service/plan.md — Fasi 2 e 3
  */
 
 import nodemailer from 'nodemailer';
@@ -17,8 +17,8 @@ import type {
 } from '../types/notification.js';
 
 /**
- * Typed application error — consistent with the task API server convention.
- * Constitution: "All errors are typed."
+ * Errore applicativo tipizzato — coerente con la convenzione del server API delle attività.
+ * Constitution: "Tutti gli errori sono tipizzati."
  */
 export class AppError extends Error {
   constructor(
@@ -31,12 +31,12 @@ export class AppError extends Error {
 }
 
 /**
- * Development and test delivery channel.
+ * Canale di delivery per sviluppo e test.
  *
- * Logs a structured line to stdout. Used when NODE_ENV=development and
- * in unit/integration tests. Masks the recipient email address per NFR-03.
+ * Registra una riga strutturata su stdout. Usato quando NODE_ENV=development e
+ * nei unit/integration test. Maschera l'indirizzo email del destinatario per RNF-03.
  *
- * Implements FR-03, FR-09
+ * Implementa RF-03, RF-09
  */
 export class LogDeliveryChannel implements DeliveryChannel {
   constructor(private readonly recipientEmail: string) {}
@@ -51,12 +51,12 @@ export class LogDeliveryChannel implements DeliveryChannel {
         taskTitle: event.taskTitle,
         newStatus: event.newStatus,
         receivedAt: event.receivedAt,
-        recipient: maskedEmail, // NFR-03: mask full email address in logs
+        recipient: maskedEmail, // RNF-03: maschera l'indirizzo email completo nei log
       }),
     );
   }
 
-  // NFR-03: only the domain portion of the email address may appear in logs
+  // RNF-03: solo la porzione del dominio dell'indirizzo email può apparire nei log
   private maskEmail(email: string): string {
     const atIndex = email.indexOf('@');
     if (atIndex === -1) return '***';
@@ -65,17 +65,17 @@ export class LogDeliveryChannel implements DeliveryChannel {
 }
 
 /**
- * Production delivery channel — sends email via SMTP using Nodemailer.
+ * Canale di delivery per la produzione — invia email via SMTP usando Nodemailer.
  *
- * Requires: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS environment variables.
- * Implements FR-04, FR-05
+ * Richiede le variabili d'ambiente: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS.
+ * Implementa RF-04, RF-05
  */
 export class EmailDeliveryChannel implements DeliveryChannel {
   private readonly transporter: nodemailer.Transporter;
 
   constructor(private readonly recipientEmail: string) {
-    // Environment variables read at construction time (not module load time)
-    // so that tests can override them via environment variable injection.
+    // Variabili d'ambiente lette al momento della costruzione (non al caricamento del modulo)
+    // affinché i test possano sovrascriverle tramite iniezione di variabili d'ambiente.
     this.transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port: Number(process.env.SMTP_PORT ?? '587'),
@@ -92,26 +92,26 @@ export class EmailDeliveryChannel implements DeliveryChannel {
       to: this.recipientEmail,
       subject: `[Taskly] ${event.eventType}: ${event.taskTitle}`,
       text: [
-        `Event: ${event.eventType}`,
-        `Task: ${event.taskTitle} (${event.taskId})`,
-        `New status: ${event.newStatus}`,
-        `Received at: ${event.receivedAt}`,
+        `Evento: ${event.eventType}`,
+        `Attività: ${event.taskTitle} (${event.taskId})`,
+        `Nuovo stato: ${event.newStatus}`,
+        `Ricevuto alle: ${event.receivedAt}`,
       ].join('\n'),
     });
   }
 }
 
 /**
- * NotificationService — validates incoming payloads, logs events, and
- * delegates delivery to the injected channel.
+ * NotificationService — valida i payload in arrivo, registra gli eventi e
+ * delega la delivery al canale iniettato.
  *
- * Implements FR-01 through FR-08 (see spec.md)
+ * Implementa RF-01 fino a RF-08 (vedi spec.md)
  */
 export class NotificationService {
   constructor(private readonly channel: DeliveryChannel) {}
 
   async process(payload: NotificationPayload): Promise<void> {
-    // FR-07: validate required fields before attempting delivery
+    // RF-07: valida i campi obbligatori prima di tentare la delivery
     if (!payload.eventType) {
       throw new AppError('eventType is required', 400);
     }
@@ -130,20 +130,20 @@ export class NotificationService {
       taskId: payload.taskId,
       taskTitle: payload.taskTitle,
       newStatus: payload.newStatus,
-      receivedAt: new Date().toISOString(), // FR-03: record receipt timestamp
+      receivedAt: new Date().toISOString(), // RF-03: registra il timestamp di ricezione
     };
 
-    // FR-03: log every received notification event
+    // RF-03: registra ogni evento di notifica ricevuto
     console.log(
-      `[notification] received ${event.eventType} for task ${event.taskId} at ${event.receivedAt}`,
+      `[notifica] ricevuto ${event.eventType} per attività ${event.taskId} alle ${event.receivedAt}`,
     );
 
-    // FR-08: delivery failures must be logged and result in HTTP 500 —
-    // they must not be silently discarded
+    // RF-08: i fallimenti di delivery devono essere registrati e risultare in HTTP 500
+    // — non devono essere scartati silenziosamente
     try {
       await this.channel.deliver(event);
     } catch (err) {
-      console.error('[notification] delivery failed:', err instanceof Error ? err.message : err);
+      console.error('[notifica] delivery fallita:', err instanceof Error ? err.message : err);
       throw new AppError('Delivery failed', 500);
     }
   }

@@ -1,81 +1,81 @@
 # Scenario 2 — Notification Service
 
-## The Story
+## La Storia
 
-The Taskly API server is live. Users are happy with task management, but the product team has heard a consistent complaint: team members miss task updates. They log in and find tasks they care about have changed status without anyone telling them.
+Il server API di Taskly è in produzione. Gli utenti sono soddisfatti della gestione delle attività, ma il team di prodotto ha ricevuto un feedback ricorrente: i membri del team non si accorgono degli aggiornamenti alle attività. Si autenticano e scoprono che attività a cui tenevano hanno cambiato stato senza che nessuno li avvisasse.
 
-The engineering team agrees to add notifications. After a short discussion, they decide not to embed notification logic inside the existing task API. Their reasoning: notifications are a distinct concern. The API server should stay focused on task management. If the notification system needs to change — or breaks — it should be isolated from the core API.
+Il team di engineering decide di aggiungere le notifiche. Dopo una breve discussione, decide di non incorporare la logica delle notifiche nel server API esistente. La ragione: le notifiche sono una responsabilità distinta. Il server API deve rimanere focalizzato sulla gestione delle attività. Se il sistema di notifiche deve cambiare — o smette di funzionare — deve essere isolato dall'API principale.
 
-The decision is made: build a separate notification microservice. Before writing any code, the team applies SDD.
+La decisione è presa: costruire un microservizio di notifiche separato. Prima di scrivere qualsiasi codice, il team applica l'SDD.
 
 ---
 
-## Walking Through the Artifacts
+## Guida agli Artefatti
 
-### Step 1: The Constitution
+### Passo 1: La Constitution
 
 **File:** [`.specify/memory/constitution.md`](./.specify/memory/constitution.md)
 
-Notice that this is a **new constitution file**, separate from the one in Scenario 1. This is one of the key demonstrations of Scenario 2: in SDD, a separate microservice gets its own constitution.
+Nota che questo è un **nuovo file constitution**, separato da quello dello Scenario 1. Questa è una delle dimostrazioni chiave dello Scenario 2: nell'SDD, un microservizio separato ottiene la propria constitution.
 
-The notification service constitution shares some principles with the task API constitution (TypeScript strict mode, ESLint, no `any`, routes vs. services separation). But it also adds principles that are specific to this service's context:
+La constitution del notification service condivide alcuni principi con la constitution del server API (TypeScript strict mode, ESLint, nessun `any`, separazione route/service). Ma aggiunge anche principi specifici al contesto di questo service:
 
-- **Inter-service communication rules** — the service is always the receiver, never the caller; the API server calls fire-and-forget.
-- **Delivery failure handling** — failures must be logged and surfaced but must not crash the service.
-- **No leaking of email addresses in logs** — a privacy constraint that doesn't exist in the task API.
+- **Regole di comunicazione inter-servizio** — questo service è sempre il ricevente, mai il chiamante; il server API effettua chiamate fire-and-forget.
+- **Gestione dei fallimenti di delivery** — i fallimenti devono essere registrati e segnalati, ma non devono mandare in crash il service.
+- **Nessuna esposizione degli indirizzi email nei log** — un vincolo di privacy che non esiste nel server API.
 
-The fact that each service has its own constitution is not duplication — it's encapsulation. The notification service's constitution can evolve independently. If the team adds SMS delivery and new naming conventions for SMS-specific code, they update the notification service's constitution without touching the task API's.
+Il fatto che ogni service abbia la propria constitution non è duplicazione — è incapsulamento. La constitution del notification service può evolversi indipendentemente. Se il team aggiunge la delivery via SMS e nuove convenzioni di nomenclatura per il codice specifico SMS, aggiornano la constitution del notification service senza toccare quella del server API.
 
-### Step 2: The Spec
+### Passo 2: La Spec
 
 **File:** [`.specify/specs/001-notification-service/spec.md`](./.specify/specs/001-notification-service/spec.md)
 
-The spec makes the architectural decision concrete in plain language. Read User Story 3: *"As the task API, I want to send a notification event to a separate service so that my response time to clients is not blocked by notification delivery."* The task API is a user of this service — not just a human team member.
+La spec rende concreta la decisione architetturale in linguaggio semplice. Leggi la User Story 3: *"Come server API delle attività, voglio inviare un evento di notifica a un service separato affinché il mio tempo di risposta ai client non sia bloccato dalla delivery delle notifiche."* Il server API è un utilizzatore di questo service — non solo un membro del team.
 
-Notice that the Out of Scope section is decisive: no retry logic, no notification history, no authentication on the endpoint. This is intentional restraint. SDD's explicit Out of Scope section forces the team to have the "what are we NOT building" conversation before implementation begins — rather than discovering ambiguous scope mid-sprint.
+Nota che la sezione Fuori Scope è decisa: nessuna logica di retry, nessuno storico delle notifiche, nessuna autenticazione sull'endpoint. Questa è una restrizione intenzionale. La sezione Fuori Scope esplicita dell'SDD obbliga il team ad avere la conversazione "cosa NON stiamo costruendo" prima che inizi l'implementazione — invece di scoprire uno scope ambiguo a metà sprint.
 
-### Step 3: The Plan
+### Passo 3: Il Piano
 
 **File:** [`.specify/specs/001-notification-service/plan.md`](./.specify/specs/001-notification-service/plan.md)
 
-The most important architectural decision in this plan is the `DeliveryChannel` interface. Read the Architecture Overview section: the plan introduces an abstraction layer between the `NotificationService` and the actual delivery mechanism. This decision is not arbitrary — it's driven by two requirements in the spec:
+La decisione architetturale più importante in questo piano è l'interfaccia `DeliveryChannel`. Leggi la sezione Panoramica Architetturale: il piano introduce un livello di astrazione tra il `NotificationService` e il meccanismo di delivery effettivo. Questa decisione non è arbitraria — è guidata da due requisiti nella spec:
 
-1. FR-09: the service must work locally without sending real emails.
-2. The constitution's testing requirement: tests must not send real emails.
+1. RF-09: il service deve funzionare localmente senza inviare email reali.
+2. Il requisito di testing della constitution: i test non devono inviare email reali.
 
-The `DeliveryChannel` interface satisfies both. In development (and in tests), you inject `LogDeliveryChannel`. In production, you inject `EmailDeliveryChannel`. The `NotificationService` code doesn't change between environments.
+L'interfaccia `DeliveryChannel` soddisfa entrambi. In sviluppo (e nei test), si inietta `LogDeliveryChannel`. In produzione, si inietta `EmailDeliveryChannel`. Il codice di `NotificationService` non cambia tra gli ambienti.
 
-Also notice the `NotificationPayload` interface in the data model. This interface defines the **inter-service contract** — the exact JSON shape the task API must send when calling `POST /notify`. It's defined here (in the notification service's plan) and the task API will need to conform to it. SDD makes this contract explicit before any code is written on either side.
+Nota anche l'interfaccia `NotificationPayload` nel modello dei dati. Questa interfaccia definisce il **contratto inter-servizio** — la forma JSON esatta che il server API deve inviare quando chiama `POST /notify`. È definita qui (nel piano del notification service) e il server API dovrà conformarsi ad essa. Senza SDD, questo contratto emerge spesso in modo ad hoc e causa bug di integrazione.
 
-### Step 4: The Tasks
+### Passo 4: Le Attività
 
 **File:** [`.specify/specs/001-notification-service/tasks.md`](./.specify/specs/001-notification-service/tasks.md)
 
-Compare the task breakdown here to Scenario 1's. The phases map exactly to the plan's phases — but notice Phase 2 is split into two tasks for two implementations of the same interface (T004 for `LogDeliveryChannel`, T005 for `EmailDeliveryChannel`). The Notes section calls out that `EmailDeliveryChannel` should read environment variables at construction time, not module load time — a subtle but important implementation detail that the task breakdown surfaces explicitly.
+Confronta la suddivisione delle attività qui con quella dello Scenario 1. Le fasi corrispondono esattamente alle fasi del piano — ma nota che la Fase 2 è suddivisa in due attività per due implementazioni della stessa interfaccia (T004 per `LogDeliveryChannel`, T005 per `EmailDeliveryChannel`). La sezione Note segnala che `EmailDeliveryChannel` dovrebbe leggere le variabili d'ambiente al momento della costruzione, non al caricamento del modulo — un dettaglio implementativo sottile ma importante che la suddivisione delle attività porta in superficie esplicitamente.
 
-### Step 5: The Code
+### Passo 5: Il Codice
 
 **Directory:** [`src/`](./src/)
 
-Read the code in this order:
+Leggi il codice in questo ordine:
 
-1. [`src/types/notification.ts`](./src/types/notification.ts) — The `NotificationPayload` and `DeliveryChannel` interface. Notice how the interface is the center of the design.
-2. [`src/services/notificationService.ts`](./src/services/notificationService.ts) — `LogDeliveryChannel`, `EmailDeliveryChannel`, and `NotificationService`. The service's `process()` method calls `this.channel.deliver()` — it never calls Nodemailer directly.
-3. [`src/routes/notifications.ts`](./src/routes/notifications.ts) — Two route handlers: `POST /notify` and `GET /health`. The route handler for `POST /notify` is eight lines of meaningful code.
-4. [`src/server.ts`](./src/server.ts) — The `NODE_ENV` check that selects the delivery channel lives here, at the composition root. The service layer never checks `NODE_ENV`.
-
----
-
-## SDD Learning Points
-
-**A separate microservice gets its own constitution.** SDD scales to distributed architectures by giving each service its own governing document. The notification service's constitution inherits the team's general coding principles but adds service-specific constraints: inter-service communication rules, privacy requirements for log output, and testing constraints around real email delivery. Having a separate constitution is not overhead — it's the mechanism that keeps the service coherent as it evolves independently.
-
-**The spec defines the inter-service contract before any code is written.** The `NotificationPayload` interface was defined in the plan phase, not during implementation. This means both the task API team and the notification service team can work in parallel: the API team knows what payload to send, and the notification service team knows what payload to expect. Without SDD, this contract often emerges ad hoc and causes integration bugs.
+1. [`src/types/notification.ts`](./src/types/notification.ts) — Il `NotificationPayload` e l'interfaccia `DeliveryChannel`. Nota come l'interfaccia sia al centro del design.
+2. [`src/services/notificationService.ts`](./src/services/notificationService.ts) — `LogDeliveryChannel`, `EmailDeliveryChannel` e `NotificationService`. Il metodo `process()` del service chiama `this.channel.deliver()` — non chiama mai Nodemailer direttamente.
+3. [`src/routes/notifications.ts`](./src/routes/notifications.ts) — Due route handler: `POST /notify` e `GET /health`. Il route handler per `POST /notify` è otto righe di codice significativo.
+4. [`src/server.ts`](./src/server.ts) — Il controllo di `NODE_ENV` che seleziona il canale di delivery vive qui, nella composition root. Il layer service non controlla mai `NODE_ENV`.
 
 ---
 
-## What's Next
+## Punti Chiave dell'SDD
 
-In Scenario 3, the Taskly product manager requests a new feature: tasks should be assignable to a specific team member. This is the first time the team is adding a feature to an *existing* codebase. You'll see how SDD handles brownfield development — specifically, how the spec's Integration Considerations section prevents breaking existing behavior.
+**Un microservizio separato ottiene la propria constitution.** L'SDD scala ai sistemi distribuiti dando a ogni service il proprio documento di governance. La constitution del notification service eredita i principi generali di codice del team ma aggiunge vincoli specifici al service: regole di comunicazione inter-servizio, requisiti di privacy per l'output dei log, e vincoli di testing sulla delivery di email reali. Avere una constitution separata non è un overhead — è il meccanismo che mantiene il service coerente mentre evolve indipendentemente.
 
-**Continue to [Scenario 3 — Task Assignment Feature](../03-add-assignment-feature/README.md).**
+**La spec definisce il contratto inter-servizio prima che venga scritto qualsiasi codice.** L'interfaccia `NotificationPayload` è stata definita nella fase di piano, non durante l'implementazione. Questo significa che il team del server API e il team del notification service possono lavorare in parallelo: il team dell'API sa quale payload inviare, e il team del notification service sa quale payload aspettarsi. Senza SDD, questo contratto emerge spesso in modo ad hoc e causa bug di integrazione.
+
+---
+
+## Cosa c'è Dopo
+
+Nello Scenario 3, il product manager di Taskly richiede una nuova funzionalità: le attività dovrebbero essere assegnabili a un specifico membro del team. Questa è la prima volta che il team aggiunge una feature a una codebase *esistente*. Vedrai come l'SDD gestisce lo sviluppo brownfield — in particolare, come la sezione Considerazioni di Integrazione nella spec previene la rottura del comportamento esistente.
+
+**Continua con [Scenario 3 — Funzionalità di Assegnazione](../03-add-assignment-feature/README.md).**

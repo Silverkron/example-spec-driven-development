@@ -1,46 +1,46 @@
-# Tasks: Taskly REST API Server
+# Attività: Taskly REST API Server
 
-**Plan:** [001-task-api/plan.md](./plan.md)
-**Total tasks:** 12
-
----
-
-## Phase 1: Types and Interfaces
-
-- [x] T001 — `src/types/task.ts` — Define the `TaskStatus` union type (`'todo' | 'in-progress' | 'done'`)
-- [x] T002 — `src/types/task.ts` — Define the `Task` interface with all fields: `id`, `title`, `description`, `status`, `createdAt`, `updatedAt`
-- [x] T003 — `src/types/task.ts` — Define `CreateTaskInput` and `UpdateTaskInput` interfaces
+**Piano:** [001-task-api/plan.md](./plan.md)
+**Totale attività:** 12
 
 ---
 
-## Phase 2: Service Layer
+## Fase 1: Tipi e Interfacce
 
-- [x] T004 — `src/services/taskService.ts` — Define `AppError` class with `message` and `statusCode` fields; export it for use in route handlers
-- [x] T005 — `src/services/taskService.ts` — Implement `TaskService` class with an in-memory `Map<string, Task>` store and `create(input: CreateTaskInput): Task` method that validates title is non-empty and assigns `id`, `status`, `createdAt`, `updatedAt`
-- [x] T006 — `src/services/taskService.ts` — Implement `findAll(): Task[]` method that returns all tasks as an array
-- [x] T007 — `src/services/taskService.ts` — Implement `findById(id: string): Task` method that throws `AppError(404)` when the task does not exist
-- [x] T008 — `src/services/taskService.ts` — Implement `update(id: string, input: UpdateTaskInput): Task` method that validates status is a valid `TaskStatus` if provided, merges only the provided fields, and updates `updatedAt`
-- [x] T009 — `src/services/taskService.ts` — Implement `delete(id: string): void` method that throws `AppError(404)` when the task does not exist
+- [x] T001 — `src/types/task.ts` — Definire il tipo union `TaskStatus` (`'todo' | 'in-progress' | 'done'`)
+- [x] T002 — `src/types/task.ts` — Definire l'interfaccia `Task` con tutti i campi: `id`, `title`, `description`, `status`, `createdAt`, `updatedAt`
+- [x] T003 — `src/types/task.ts` — Definire le interfacce `CreateTaskInput` e `UpdateTaskInput`
 
 ---
 
-## Phase 3: Route Handlers
+## Fase 2: Layer Service
 
-- [x] T010 — `src/routes/tasks.ts` — Implement all five route handlers (`POST /`, `GET /`, `GET /:id`, `PATCH /:id`, `DELETE /:id`) using an Express Router; each handler calls the appropriate `TaskService` method and maps `AppError` to the correct HTTP response
-
----
-
-## Phase 4: Server Wiring
-
-- [x] T011 — `src/server.ts` — Create the Express app, apply JSON body parsing middleware, mount the task router at `/tasks`, and register a global error-handling middleware that serializes `AppError` instances as `{ "error": string }` JSON responses
-- [x] T012 — `src/server.ts` — Start the HTTP listener on `process.env.PORT` (defaulting to `3000`) and log the bound address to stdout
+- [x] T004 — `src/services/taskService.ts` — Definire la classe `AppError` con i campi `message` e `statusCode`; esportarla per uso nei route handler
+- [x] T005 — `src/services/taskService.ts` — Implementare la classe `TaskService` con uno store in memoria `Map<string, Task>` e il metodo `create(input: CreateTaskInput): Task` che valida che il titolo non sia vuoto e assegna `id`, `status`, `createdAt`, `updatedAt`
+- [x] T006 — `src/services/taskService.ts` — Implementare il metodo `findAll(): Task[]` che restituisce tutte le attività come array
+- [x] T007 — `src/services/taskService.ts` — Implementare il metodo `findById(id: string): Task` che lancia `AppError(404)` quando l'attività non esiste
+- [x] T008 — `src/services/taskService.ts` — Implementare il metodo `update(id: string, input: UpdateTaskInput): Task` che valida che lo status sia un `TaskStatus` valido se fornito, unisce solo i campi presenti e aggiorna `updatedAt`
+- [x] T009 — `src/services/taskService.ts` — Implementare il metodo `delete(id: string): void` che lancia `AppError(404)` quando l'attività non esiste
 
 ---
 
-## Notes
+## Fase 3: Route Handler
 
-- T001–T003 must be completed before T004–T009 (types are imported by the service).
-- T004–T009 must be completed before T010 (routes import the service and `AppError`).
-- T010 must be completed before T011–T012 (server imports the router).
-- T004 (`AppError`) should be defined first within Phase 2, as all other service methods depend on it for error throwing.
-- The in-memory store in T005 is module-level state within `TaskService`. For unit tests, instantiate a fresh `TaskService` in each test's `beforeEach` block to avoid state leaking between tests.
+- [x] T010 — `src/routes/tasks.ts` — Implementare tutti e cinque i route handler (`POST /`, `GET /`, `GET /:id`, `PATCH /:id`, `DELETE /:id`) usando un Express Router; ogni handler chiama il metodo appropriato di `TaskService` e mappa `AppError` alla risposta HTTP corretta
+
+---
+
+## Fase 4: Collegamento del Server
+
+- [x] T011 — `src/server.ts` — Creare l'app Express, applicare il middleware di parsing JSON, montare il router delle attività su `/tasks`, e registrare un middleware globale di gestione degli errori che serializza le istanze di `AppError` come risposte JSON `{ "error": string }`
+- [x] T012 — `src/server.ts` — Avviare il listener HTTP su `process.env.PORT` (con default a `3000`) e registrare l'indirizzo in ascolto su stdout
+
+---
+
+## Note
+
+- T001–T003 devono essere completate prima di T004–T009 (i tipi sono importati dal service).
+- T004–T009 devono essere completate prima di T010 (le route importano il service e `AppError`).
+- T010 deve essere completata prima di T011–T012 (il server importa il router).
+- T004 (`AppError`) dovrebbe essere definita prima all'interno della Fase 2, poiché tutti gli altri metodi del service dipendono da essa per il lancio degli errori.
+- Lo store in memoria in T005 è stato a livello di modulo all'interno di `TaskService`. Per i unit test, istanzia un nuovo `TaskService` nel blocco `beforeEach` di ogni test per evitare che lo stato si trasferisca tra i test.

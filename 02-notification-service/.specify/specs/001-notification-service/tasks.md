@@ -1,52 +1,52 @@
-# Tasks: Taskly Notification Service
+# Attività: Taskly Notification Service
 
-**Plan:** [001-notification-service/plan.md](./plan.md)
-**Total tasks:** 12
-
----
-
-## Phase 1: Types and Interfaces
-
-- [x] T001 — `src/types/notification.ts` — Define the `NotificationEventType` union type (`'TASK_CREATED' | 'TASK_UPDATED'`)
-- [x] T002 — `src/types/notification.ts` — Define `NotificationPayload` interface (the inbound HTTP body shape: `eventType`, `taskId`, `taskTitle`, `newStatus`)
-- [x] T003 — `src/types/notification.ts` — Define `NotificationEvent` interface (same as payload plus `receivedAt: string`) and the `DeliveryChannel` interface with a `deliver(event: NotificationEvent): Promise<void>` method
+**Piano:** [001-notification-service/plan.md](./plan.md)
+**Totale attività:** 12
 
 ---
 
-## Phase 2: Delivery Channels
+## Fase 1: Tipi e Interfacce
 
-- [x] T004 — `src/services/notificationService.ts` — Implement `LogDeliveryChannel` class that implements `DeliveryChannel`; `deliver()` writes a structured log line to stdout including event type, task ID, and timestamp (used in development and tests — FR-09, FR-03)
-- [x] T005 — `src/services/notificationService.ts` — Implement `EmailDeliveryChannel` class that implements `DeliveryChannel`; `deliver()` sends an email via Nodemailer using `SMTP_*` environment variables; constructor accepts `recipientEmail: string` (FR-04, FR-05)
-
----
-
-## Phase 3: Notification Service
-
-- [x] T006 — `src/services/notificationService.ts` — Define `AppError` class with `message` and `statusCode` fields (consistent with the API server convention)
-- [x] T007 — `src/services/notificationService.ts` — Implement `NotificationService` class with an injected `DeliveryChannel`; implement `process(payload: NotificationPayload): Promise<void>` that validates required fields (throws `AppError(400)` for missing `eventType`, `taskId`, `taskTitle`, or `newStatus`), builds a `NotificationEvent` with `receivedAt`, logs the event, and calls `this.channel.deliver(event)`
-- [x] T008 — `src/services/notificationService.ts` — In `process()`, wrap the `deliver()` call in a try/catch; on failure, log the error (without exposing stack trace externally) and throw `AppError('Delivery failed', 500)` (FR-08)
+- [x] T001 — `src/types/notification.ts` — Definire il tipo union `NotificationEventType` (`'TASK_CREATED' | 'TASK_UPDATED'`)
+- [x] T002 — `src/types/notification.ts` — Definire l'interfaccia `NotificationPayload` (la forma del corpo HTTP in arrivo: `eventType`, `taskId`, `taskTitle`, `newStatus`)
+- [x] T003 — `src/types/notification.ts` — Definire l'interfaccia `NotificationEvent` (uguale al payload più `receivedAt: string`) e l'interfaccia `DeliveryChannel` con un metodo `deliver(event: NotificationEvent): Promise<void>`
 
 ---
 
-## Phase 4: Route Handlers
+## Fase 2: Canali di Delivery
 
-- [x] T009 — `src/routes/notifications.ts` — Implement `POST /notify` route handler: parse body as `NotificationPayload`, call `notificationService.process()`, return `{ received: true }` on success; forward errors to next (AC-01, AC-02)
-- [x] T010 — `src/routes/notifications.ts` — Implement `GET /health` route handler that returns `{ status: 'ok' }` with HTTP 200
-
----
-
-## Phase 5: Server Wiring
-
-- [x] T011 — `src/server.ts` — Create Express app, apply JSON middleware, select delivery channel based on `NODE_ENV` (`LogDeliveryChannel` for `development`, `EmailDeliveryChannel` for production), instantiate `NotificationService` with selected channel, mount notification router
-- [x] T012 — `src/server.ts` — Register global error middleware that serializes `AppError` as JSON (same pattern as the task API server); start listener on `process.env.PORT` defaulting to `3001`; log bound address to stdout (AC-05)
+- [x] T004 — `src/services/notificationService.ts` — Implementare la classe `LogDeliveryChannel` che implementa `DeliveryChannel`; `deliver()` scrive una riga di log strutturata su stdout includendo tipo di evento, ID attività e timestamp (usato in sviluppo e test — RF-09, RF-03)
+- [x] T005 — `src/services/notificationService.ts` — Implementare la classe `EmailDeliveryChannel` che implementa `DeliveryChannel`; `deliver()` invia un'email via Nodemailer usando le variabili d'ambiente `SMTP_*`; il costruttore accetta `recipientEmail: string` (RF-04, RF-05)
 
 ---
 
-## Notes
+## Fase 3: Notification Service
 
-- T001–T003 must complete before T004–T008 (types are imported by service implementations).
-- T004–T005 must complete before T006–T008 (delivery channels are dependencies of `NotificationService`).
-- T006–T008 must complete before T009–T010 (routes import `NotificationService` and `AppError`).
-- T009–T010 must complete before T011–T012 (server imports the router).
-- `EmailDeliveryChannel` (T005) should be reviewed carefully during implementation: `SMTP_*` environment variables must be read at construction time, not at module load time, to support testing with environment variable overrides.
-- The masking of email addresses in logs (NFR-03) should be implemented in `LogDeliveryChannel.deliver()` — not in the route handler.
+- [x] T006 — `src/services/notificationService.ts` — Definire la classe `AppError` con i campi `message` e `statusCode` (coerente con la convenzione del server API)
+- [x] T007 — `src/services/notificationService.ts` — Implementare la classe `NotificationService` con un `DeliveryChannel` iniettato; implementare `process(payload: NotificationPayload): Promise<void>` che valida i campi obbligatori (lancia `AppError(400)` per `eventType`, `taskId`, `taskTitle` o `newStatus` mancanti), costruisce un `NotificationEvent` con `receivedAt`, registra l'evento e chiama `this.channel.deliver(event)`
+- [x] T008 — `src/services/notificationService.ts` — In `process()`, racchiudi la chiamata a `deliver()` in un try/catch; in caso di fallimento, registra l'errore (senza esporre lo stack trace esternamente) e lancia `AppError('Delivery failed', 500)` (RF-08)
+
+---
+
+## Fase 4: Route Handler
+
+- [x] T009 — `src/routes/notifications.ts` — Implementare il route handler `POST /notify`: analizza il corpo come `NotificationPayload`, chiama `notificationService.process()`, restituisce `{ received: true }` in caso di successo; inoltra gli errori a next (CA-01, CA-02)
+- [x] T010 — `src/routes/notifications.ts` — Implementare il route handler `GET /health` che restituisce `{ status: 'ok' }` con HTTP 200
+
+---
+
+## Fase 5: Collegamento del Server
+
+- [x] T011 — `src/server.ts` — Creare l'app Express, applicare il middleware JSON, selezionare il canale di delivery in base a `NODE_ENV` (`LogDeliveryChannel` per `development`, `EmailDeliveryChannel` per la produzione), istanziare `NotificationService` con il canale selezionato, montare il router delle notifiche
+- [x] T012 — `src/server.ts` — Registrare il middleware globale degli errori che serializza `AppError` come JSON (stesso pattern del server API delle attività); avviare il listener su `process.env.PORT` con default a `3001`; registrare l'indirizzo in ascolto su stdout (CA-05)
+
+---
+
+## Note
+
+- T001–T003 devono essere completate prima di T004–T008 (i tipi sono importati dalle implementazioni del service).
+- T004–T005 devono essere completate prima di T006–T008 (i canali di delivery sono dipendenze di `NotificationService`).
+- T006–T008 devono essere completate prima di T009–T010 (le route importano `NotificationService` e `AppError`).
+- T009–T010 devono essere completate prima di T011–T012 (il server importa il router).
+- `EmailDeliveryChannel` (T005) dovrebbe essere revisionata attentamente durante l'implementazione: le variabili d'ambiente `SMTP_*` devono essere lette al momento della costruzione, non al caricamento del modulo, per supportare il testing con override delle variabili d'ambiente.
+- Il mascheramento degli indirizzi email nei log (RNF-03) dovrebbe essere implementato in `LogDeliveryChannel.deliver()` — non nel route handler.

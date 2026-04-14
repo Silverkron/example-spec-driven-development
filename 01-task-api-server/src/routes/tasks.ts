@@ -1,11 +1,11 @@
 /**
- * Task route handlers.
+ * Route handler delle attività.
  *
- * Responsibility: parse HTTP requests, call TaskService, return HTTP responses.
- * No business logic here — all validation and data manipulation is in TaskService.
+ * Responsabilità: analizzare le richieste HTTP, chiamare TaskService, restituire le risposte HTTP.
+ * Nessuna logica di business qui — tutta la validazione e la manipolazione dei dati è in TaskService.
  *
- * Constitution: "Routes handle HTTP, services handle business logic."
- * See plan: .specify/specs/001-task-api/plan.md — API Contracts section
+ * Constitution: "Le route gestiscono HTTP, i service gestiscono la logica di business."
+ * Piano: .specify/specs/001-task-api/plan.md — sezione Contratti API
  */
 
 import { Router } from 'express';
@@ -18,8 +18,8 @@ export function createTaskRouter(service: TaskService): Router {
 
   /**
    * POST /tasks
-   * Create a new task.
-   * See spec AC-01, AC-02
+   * Crea una nuova attività.
+   * Vedi spec CA-01, CA-02
    */
   router.post('/', (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -28,7 +28,7 @@ export function createTaskRouter(service: TaskService): Router {
         description: req.body.description,
       };
       const task = service.create(input);
-      res.status(201).json(task); // AC-01: 201 with created task
+      res.status(201).json(task); // CA-01: 201 con l'attività creata
     } catch (err) {
       next(err);
     }
@@ -36,13 +36,13 @@ export function createTaskRouter(service: TaskService): Router {
 
   /**
    * GET /tasks
-   * List all tasks.
-   * See spec AC-03
+   * Elenca tutte le attività.
+   * Vedi spec CA-03
    */
   router.get('/', (_req: Request, res: Response, next: NextFunction) => {
     try {
       const tasks = service.findAll();
-      res.status(200).json(tasks); // AC-03: 200 with array (empty array if none)
+      res.status(200).json(tasks); // CA-03: 200 con array (array vuoto se non ne esistono)
     } catch (err) {
       next(err);
     }
@@ -50,22 +50,22 @@ export function createTaskRouter(service: TaskService): Router {
 
   /**
    * GET /tasks/:id
-   * Get a single task by ID.
-   * See spec AC-04, AC-05
+   * Recupera una singola attività tramite ID.
+   * Vedi spec CA-04, CA-05
    */
   router.get('/:id', (req: Request, res: Response, next: NextFunction) => {
     try {
       const task = service.findById(req.params.id);
-      res.status(200).json(task); // AC-04: 200 with task
+      res.status(200).json(task); // CA-04: 200 con l'attività
     } catch (err) {
-      next(err); // AC-05: AppError(404) handled by error middleware
+      next(err); // CA-05: AppError(404) gestita dal middleware degli errori
     }
   });
 
   /**
    * PATCH /tasks/:id
-   * Update a task's title, description, and/or status.
-   * See spec AC-06, AC-07
+   * Aggiorna il titolo, la descrizione e/o lo stato di un'attività.
+   * Vedi spec CA-06, CA-07
    */
   router.patch('/:id', (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -75,23 +75,23 @@ export function createTaskRouter(service: TaskService): Router {
         status: req.body.status,
       };
       const task = service.update(req.params.id, input);
-      res.status(200).json(task); // AC-06: 200 with updated task
+      res.status(200).json(task); // CA-06: 200 con l'attività aggiornata
     } catch (err) {
-      next(err); // AC-07: AppError(400) for invalid status handled by error middleware
+      next(err); // CA-07: AppError(400) per stato non valido gestita dal middleware degli errori
     }
   });
 
   /**
    * DELETE /tasks/:id
-   * Delete a task.
-   * See spec AC-08, AC-09
+   * Elimina un'attività.
+   * Vedi spec CA-08, CA-09
    */
   router.delete('/:id', (req: Request, res: Response, next: NextFunction) => {
     try {
       service.delete(req.params.id);
-      res.status(204).send(); // AC-08: 204 No Content
+      res.status(204).send(); // CA-08: 204 No Content
     } catch (err) {
-      next(err); // AC-09: AppError(404) handled by error middleware
+      next(err); // CA-09: AppError(404) gestita dal middleware degli errori
     }
   });
 

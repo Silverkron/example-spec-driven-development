@@ -1,100 +1,100 @@
-# Spec: Task Assignment
+# Spec: Assegnazione delle Attività
 
-**Spec ID:** 002-task-assignment
-**Status:** Approved
-**Author:** Taskly Engineering
-**Builds on:** [001-task-api](../../../../01-task-api-server/.specify/specs/001-task-api/spec.md)
-
----
-
-## Overview
-
-The Taskly team has observed that tasks often get lost because there is no clear owner. Team members create tasks but no one picks them up because everyone assumes someone else is handling it.
-
-The product team requests a solution: tasks should be assignable to a specific team member. The assignment is optional — unassigned tasks must continue to work exactly as they do today. When a task is assigned, the assignee's information is stored on the task and visible in the task response.
-
-This spec is **additive** — it extends the existing task API without removing or modifying any current behavior. All existing endpoints must continue to work without change.
+**ID Spec:** 002-task-assignment
+**Stato:** Approvata
+**Autore:** Taskly Engineering
+**Costruita su:** [001-task-api](../../../../01-task-api-server/.specify/specs/001-task-api/spec.md)
 
 ---
 
-## User Stories
+## Panoramica
 
-1. **As a team lead,** I want to assign a task to a specific team member when creating it so that ownership is clear from the start.
-2. **As a team lead,** I want to assign or reassign a task to a different team member by updating it so that ownership can change as the project evolves.
-3. **As a team member,** I want to see who a task is assigned to when I view it so that I know who to contact about progress.
-4. **As a team member,** I want to be able to create and update tasks without providing an assignee so that task assignment remains optional and does not break my existing workflow.
-5. **As the Taskly engineering team,** I want to add assignment to the existing task model without breaking any current API consumers so that this change can be deployed safely.
+Il team di Taskly ha osservato che le attività spesso vengono perse perché non c'è un proprietario chiaro. I membri del team creano attività ma nessuno le raccoglie perché tutti assumono che qualcun altro se ne stia occupando.
 
----
+Il team di prodotto richiede una soluzione: le attività dovrebbero essere assegnabili a un specifico membro del team. L'assegnazione è opzionale — le attività non assegnate devono continuare a funzionare esattamente come oggi. Quando un'attività è assegnata, le informazioni sull'assegnatario vengono memorizzate sull'attività e visibili nella risposta dell'attività.
 
-## Functional Requirements
-
-- **FR-01:** A task may have an optional `assignee` field. If present, it must include the assignee's `userId` (string) and `displayName` (string).
-- **FR-02:** Assignment can be set at creation time: `POST /tasks` may include an optional `assignee` object in the request body.
-- **FR-03:** Assignment can be set or changed on an existing task: `PATCH /tasks/:id` may include an optional `assignee` object.
-- **FR-04:** An existing assignment can be cleared by including `"assignee": null` in a `PATCH /tasks/:id` request.
-- **FR-05:** If no assignee is provided on task creation, the task's `assignee` field must be `undefined` (not `null`, not an empty object). Existing tasks with no assignee must not be affected by this change.
-- **FR-06:** The `GET /tasks` and `GET /tasks/:id` responses must include the `assignee` field when one is set, and omit it when none is set. The response shape must not change for tasks without an assignee.
-- **FR-07:** If an `assignee` object is provided but is missing either `userId` or `displayName`, the request must be rejected with HTTP 400.
-- **FR-08:** Assignment changes must be reflected in the task's `updatedAt` timestamp.
+Questa spec è **additiva** — estende le API delle attività esistenti senza rimuovere o modificare alcun comportamento attuale. Tutti gli endpoint esistenti devono continuare a funzionare senza cambiamenti.
 
 ---
 
-## Non-Functional Requirements
+## User Story
 
-- **NFR-01:** All existing acceptance criteria from `001-task-api` must continue to pass without modification. This feature is purely additive.
-- **NFR-02:** The `assignee` field must not be required in any existing or new endpoint. Assignment remains optional throughout.
-- **NFR-03:** The addition of `assignee` must not increase response time beyond the existing 200ms threshold.
-
----
-
-## Out of Scope
-
-- Validating that the `userId` in the assignee corresponds to a real user — the API does not have a user service to check against in this iteration.
-- Filtering or querying tasks by assignee — `GET /tasks` continues to return all tasks.
-- Notification when a task is assigned — the notification service exists, but triggering it for assignment events is a separate spec.
-- Multiple assignees per task — a task has at most one assignee.
-- An `assignees` history or audit trail of past assignments.
+1. **Come team lead,** voglio assegnare un'attività a un specifico membro del team durante la creazione, così la proprietà è chiara fin dall'inizio.
+2. **Come team lead,** voglio assegnare o riassegnare un'attività a un diverso membro del team aggiornandola, così la proprietà può cambiare man mano che il progetto evolve.
+3. **Come membro del team,** voglio vedere a chi è assegnata un'attività quando la visualizzo, così so chi contattare riguardo ai progressi.
+4. **Come membro del team,** voglio poter creare e aggiornare attività senza fornire un assegnatario, così l'assegnazione rimane opzionale e non rompe il mio flusso di lavoro esistente.
+5. **Come team di engineering di Taskly,** voglio aggiungere l'assegnazione al modello delle attività esistente senza rompere alcun consumer API attuale, così questo cambiamento può essere distribuito in modo sicuro.
 
 ---
 
-## Integration Considerations
+## Requisiti Funzionali
 
-This section documents the integration constraints that apply because this spec extends an existing codebase. These constraints must be verified before implementation is considered complete.
+- **RF-01:** Un'attività può avere un campo `assignee` opzionale. Se presente, deve includere il `userId` dell'assegnatario (stringa) e il `displayName` (stringa).
+- **RF-02:** L'assegnazione può essere impostata al momento della creazione: `POST /tasks` può includere un oggetto `assignee` opzionale nel corpo della richiesta.
+- **RF-03:** L'assegnazione può essere impostata o cambiata su un'attività esistente: `PATCH /tasks/:id` può includere un oggetto `assignee` opzionale.
+- **RF-04:** Un'assegnazione esistente può essere rimossa includendo `"assignee": null` in una richiesta `PATCH /tasks/:id`.
+- **RF-05:** Se non viene fornito alcun assegnatario alla creazione dell'attività, il campo `assignee` dell'attività deve essere `undefined` (non `null`, non un oggetto vuoto). Le attività esistenti senza assegnatario non devono essere influenzate da questo cambiamento.
+- **RF-06:** Le risposte di `GET /tasks` e `GET /tasks/:id` devono includere il campo `assignee` quando uno è impostato, e ometterlo quando non è impostato. La forma della risposta non deve cambiare per le attività senza assegnatario.
+- **RF-07:** Se viene fornito un oggetto `assignee` ma manca `userId` o `displayName`, la richiesta deve essere rifiutata con HTTP 400.
+- **RF-08:** I cambiamenti di assegnazione devono riflettersi nel timestamp `updatedAt` dell'attività.
 
-### Files that will be modified
+---
 
-| File | What changes |
+## Requisiti Non Funzionali
+
+- **RNF-01:** Tutti i criteri di accettazione esistenti da `001-task-api` devono continuare a passare senza modifiche. Questa feature è puramente additiva.
+- **RNF-02:** Il campo `assignee` non deve essere obbligatorio in nessun endpoint esistente o nuovo. L'assegnazione rimane opzionale in tutto.
+- **RNF-03:** L'aggiunta di `assignee` non deve aumentare il tempo di risposta oltre la soglia esistente di 200ms.
+
+---
+
+## Fuori Scope
+
+- Validare che lo `userId` nell'assegnatario corrisponda a un utente reale — le API non hanno un user service con cui verificare in questa iterazione.
+- Filtrare o interrogare le attività per assegnatario — `GET /tasks` continua a restituire tutte le attività.
+- Notifica quando un'attività viene assegnata — il notification service esiste, ma attivarlo per gli eventi di assegnazione è una spec separata.
+- Assegnatari multipli per attività — un'attività ha al massimo un assegnatario.
+- Una cronologia degli `assignee` o un audit trail delle assegnazioni passate.
+
+---
+
+## Considerazioni di Integrazione
+
+Questa sezione documenta i vincoli di integrazione che si applicano perché questa spec estende una codebase esistente. Questi vincoli devono essere verificati prima che l'implementazione sia considerata completa.
+
+### File che verranno modificati
+
+| File | Cosa cambia |
 |---|---|
-| `src/types/task.ts` | Add optional `assignee?: TaskAssignee` field to the `Task` interface; add `TaskAssignee` interface; add `assignee` to `CreateTaskInput` and `UpdateTaskInput` |
-| `src/services/taskService.ts` | Handle `assignee` in `create()` and `update()` methods; validate assignee structure when provided |
-| `src/routes/tasks.ts` | Pass `assignee` from request body through to service input types — no logic change required |
+| `src/types/task.ts` | Aggiungere il campo opzionale `assignee?: TaskAssignee` all'interfaccia `Task`; aggiungere l'interfaccia `TaskAssignee`; aggiungere `assignee` a `CreateTaskInput` e `UpdateTaskInput` |
+| `src/services/taskService.ts` | Gestire `assignee` nei metodi `create()` e `update()`; validare la struttura dell'assignee quando fornita |
+| `src/routes/tasks.ts` | Passare `assignee` dal corpo della richiesta ai tipi di input del service — nessun cambiamento di logica richiesto |
 
-### Files that must NOT be modified
+### File che NON devono essere modificati
 
-| File | Reason |
+| File | Motivo |
 |---|---|
-| `src/server.ts` | No change required; server wiring is unaffected |
+| `src/server.ts` | Nessun cambiamento richiesto; il collegamento del server non è influenzato |
 
-### Backward compatibility constraints
+### Vincoli di compatibilità con le versioni precedenti
 
-- **The `Task` interface is extended, not replaced.** The new `assignee` field is optional (`assignee?: TaskAssignee`). All existing code that constructs or reads a `Task` without `assignee` remains valid TypeScript.
-- **Existing route handlers require no logic changes.** The `PATCH /tasks/:id` handler already passes `req.body` fields to the service. Adding `assignee` to `UpdateTaskInput` means the existing handler will forward it automatically.
-- **No existing service method signatures change.** `create(input: CreateTaskInput)` and `update(id, input: UpdateTaskInput)` are extended through their input types, not replaced.
+- **L'interfaccia `Task` viene estesa, non sostituita.** Il nuovo campo `assignee` è opzionale (`assignee?: TaskAssignee`). Tutto il codice esistente che costruisce o legge un `Task` senza `assignee` rimane TypeScript valido.
+- **I route handler esistenti non richiedono modifiche alla logica.** Il handler `PATCH /tasks/:id` già passa i campi `req.body` ai tipi di input del service. Aggiungere `assignee` a `UpdateTaskInput` significa che il handler esistente lo inoltrerà automaticamente.
+- **Nessuna firma di metodo del service esistente cambia.** `create(input: CreateTaskInput)` e `update(id, input: UpdateTaskInput)` vengono estesi attraverso i loro tipi di input, non sostituiti.
 
-### Existing tests that must continue to pass
+### Test esistenti che devono continuare a passare
 
-All acceptance criteria from `001-task-api` (AC-01 through AC-09) must pass without modification after this change is deployed. Specifically:
-- Tasks created without an `assignee` must not include an `assignee` field in the response (FR-06, FR-05).
-- `PATCH /tasks/:id` with only `{ "status": "in-progress" }` must update only the status (AC-06) — existing PATCH behavior is unchanged.
+Tutti i criteri di accettazione da `001-task-api` (CA-01 fino a CA-09) devono passare senza modifiche dopo che questo cambiamento viene distribuito. In particolare:
+- Le attività create senza un `assignee` non devono includere un campo `assignee` nella risposta (RF-06, RF-05).
+- `PATCH /tasks/:id` con solo `{ "status": "in-progress" }` deve aggiornare solo lo status (CA-06) — il comportamento PATCH esistente è invariato.
 
 ---
 
-## Acceptance Criteria
+## Criteri di Accettazione
 
-- **AC-01:** `POST /tasks` with `{ "title": "...", "assignee": { "userId": "u1", "displayName": "Alice" } }` returns HTTP 201 with the task including the `assignee` object.
-- **AC-02:** `POST /tasks` without an `assignee` field returns HTTP 201 with a task that does NOT include an `assignee` field (backward compatible).
-- **AC-03:** `PATCH /tasks/:id` with `{ "assignee": { "userId": "u2", "displayName": "Bob" } }` updates the assignee and returns the full updated task.
-- **AC-04:** `PATCH /tasks/:id` with `{ "assignee": null }` clears the assignee; the returned task does not include an `assignee` field.
-- **AC-05:** `PATCH /tasks/:id` with `{ "assignee": { "userId": "u1" } }` (missing `displayName`) returns HTTP 400.
-- **AC-06:** All existing `001-task-api` acceptance criteria (AC-01 through AC-09 from that spec) continue to pass.
+- **CA-01:** `POST /tasks` con `{ "title": "...", "assignee": { "userId": "u1", "displayName": "Alice" } }` restituisce HTTP 201 con l'attività incluso l'oggetto `assignee`.
+- **CA-02:** `POST /tasks` senza un campo `assignee` restituisce HTTP 201 con un'attività che NON include un campo `assignee` (compatibile con versioni precedenti).
+- **CA-03:** `PATCH /tasks/:id` con `{ "assignee": { "userId": "u2", "displayName": "Bob" } }` aggiorna l'assegnatario e restituisce l'attività completa aggiornata.
+- **CA-04:** `PATCH /tasks/:id` con `{ "assignee": null }` rimuove l'assegnatario; l'attività restituita non include un campo `assignee`.
+- **CA-05:** `PATCH /tasks/:id` con `{ "assignee": { "userId": "u1" } }` (manca `displayName`) restituisce HTTP 400.
+- **CA-06:** Tutti i criteri di accettazione di `001-task-api` esistenti (CA-01 fino a CA-09 da quella spec) continuano a passare.

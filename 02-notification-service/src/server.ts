@@ -1,19 +1,20 @@
 /**
- * Taskly Notification Service — entry point.
+ * Taskly Notification Service — punto di ingresso.
  *
- * NOTE: This repository is educational. There is no package.json or tsconfig.json.
- * The code demonstrates SDD implementation patterns, not a production build setup.
- * To run this in a real project, you would add Express and Nodemailer as dependencies
- * and configure TypeScript with `"strict": true` and `"module": "NodeNext"`.
+ * NOTA: Questo repository è educativo. Non è presente package.json né tsconfig.json.
+ * Il codice dimostra i pattern implementativi dell'SDD, non una configurazione di build
+ * per la produzione. Per eseguire questo in un progetto reale, aggiungi Express e
+ * Nodemailer come dipendenze e configura TypeScript con `"strict": true` e
+ * `"module": "NodeNext"`.
  *
- * This file's only responsibilities:
- *   1. Select the delivery channel based on NODE_ENV
- *   2. Create the Express app and apply middleware
- *   3. Mount route modules
- *   4. Register global error handling
- *   5. Start the HTTP listener
+ * Le uniche responsabilità di questo file:
+ *   1. Selezionare il canale di delivery in base a NODE_ENV
+ *   2. Creare l'app Express e applicare il middleware
+ *   3. Montare i moduli delle route
+ *   4. Registrare la gestione globale degli errori
+ *   5. Avviare il listener HTTP
  *
- * Constitution: "No logic in server.ts."
+ * Constitution: "Nessuna logica in server.ts."
  */
 
 import express from 'express';
@@ -30,24 +31,24 @@ const app = express();
 
 app.use(express.json());
 
-// Select delivery channel based on environment.
-// In development: log to stdout (FR-09 — no real email sent).
-// In production: send email via SMTP (FR-04).
+// Seleziona il canale di delivery in base all'ambiente.
+// In sviluppo: registra su stdout (RF-09 — nessuna email reale inviata).
+// In produzione: invia email via SMTP (RF-04).
 const recipientEmail = process.env.NOTIFICATION_RECIPIENT_EMAIL ?? '';
 const channel =
   process.env.NODE_ENV === 'development'
     ? new LogDeliveryChannel(recipientEmail)
     : new EmailDeliveryChannel(recipientEmail);
 
-// Instantiate service with the selected channel and mount routes.
-// Constitution: "Dependency injection over global state."
+// Istanzia il service con il canale selezionato e monta le route.
+// Constitution: "Dependency injection invece di stato globale."
 const notificationService = new NotificationService(channel);
 app.use('/', createNotificationRouter(notificationService));
 
 /**
- * Global error-handling middleware.
- * Constitution: "Delivery failures do not crash the service."
- * Constitution: "No leaking of internal state."
+ * Middleware globale di gestione degli errori.
+ * Constitution: "I fallimenti di delivery non mandano in crash il service."
+ * Constitution: "Nessuna esposizione dello stato interno."
  */
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof AppError) {
@@ -55,15 +56,15 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     return;
   }
 
-  console.error('Unhandled error:', err);
+  console.error('Errore non gestito:', err);
   res.status(500).json({ error: 'Internal server error' });
 });
 
-// AC-05: default to port 3001 to avoid conflict with the task API on port 3000
+// CA-05: default alla porta 3001 per evitare conflitti con l'API delle attività sulla porta 3000
 const PORT = process.env.PORT ?? '3001';
 
 app.listen(Number(PORT), () => {
-  console.log(`Taskly Notification Service listening on http://localhost:${PORT}`);
+  console.log(`Taskly Notification Service in ascolto su http://localhost:${PORT}`);
 });
 
 export { app };

@@ -1,87 +1,87 @@
-# Scenario 3 — Task Assignment Feature
+# Scenario 3 — Funzionalità di Assegnazione
 
-## The Story
+## La Storia
 
-The Taskly API has been running in production for a few weeks. The notification service is live. The product manager walks over to the engineering team with a simple request: "Can we add task assignment? Just a way to say 'this task belongs to Alice.'"
+L'API di Taskly è in produzione da alcune settimane. Il notification service è attivo. Il product manager si avvicina al team di engineering con una richiesta semplice: "Possiamo aggiungere l'assegnazione delle attività? Solo un modo per dire 'questa attività appartiene ad Alice.'"
 
-The engineering team has been here before. "Simple" feature requests on a live API often hide tricky edge cases: What happens to existing tasks? Do clients break if the response shape changes? What if the assignee field is missing from the request?
+Il team di engineering è già passato di qui. Le richieste di feature "semplici" su un'API in produzione nascono spesso casi limite insidiosi: cosa succede alle attività esistenti? I client si rompono se la forma della risposta cambia? E se il campo assignee manca dalla richiesta?
 
-Rather than diving straight into the code, the team applies SDD again. But this time it's different. They're not building from scratch. They're working in a brownfield — a codebase that exists, is in production, and has consumers. The spec needs to reflect that.
+Invece di tuffarsi direttamente nel codice, il team applica di nuovo l'SDD. Ma questa volta è diverso. Non stanno costruendo da zero. Stanno lavorando in un brownfield — una codebase che esiste, è in produzione e ha dei consumer. La spec deve riflettere questo.
 
 ---
 
-## Walking Through the Artifacts
+## Guida agli Artefatti
 
-### Step 1: The Constitution
+### Passo 1: La Constitution
 
 **File:** [`.specify/memory/constitution.md`](./.specify/memory/constitution.md)
 
-Open this file and notice how different it is from the constitutions in Scenarios 1 and 2. It's short. It says: the full constitution lives in Scenario 1. Read that. Everything there applies here too.
+Apri questo file e nota quanto sia diverso dalle constitution degli Scenari 1 e 2. È breve. Dice: la constitution completa si trova nello Scenario 1. Leggila. Tutto ciò che c'è si applica anche qui.
 
-Then it adds three brownfield-specific mandates:
+Poi aggiunge tre mandati specifici per il brownfield:
 
-1. Read the existing codebase before making changes.
-2. Preserve backward compatibility.
-3. Treat the existing `Task` interface as load-bearing.
+1. Leggi la codebase esistente prima di apportare modifiche.
+2. Preserva la compatibilità con le versioni precedenti.
+3. Tratta l'interfaccia `Task` esistente come portante.
 
-This is what it looks like when SDD handles a project that already has a constitution. The team doesn't rewrite the principles — they reference them and add only what's new. The constitution file becomes a brownfield briefing.
+Questo è come appare l'SDD quando gestisce un progetto che ha già una constitution. Il team non riscrive i principi — li referenzia e aggiunge solo ciò che è nuovo. Il file della constitution diventa un briefing per il brownfield.
 
-### Step 2: The Spec
+### Passo 2: La Spec
 
 **File:** [`.specify/specs/002-task-assignment/spec.md`](./.specify/specs/002-task-assignment/spec.md)
 
-The spec for this feature is unusual in one important way: it has an **Integration Considerations** section. This section does not exist in Scenario 1's spec, because Scenario 1 was greenfield — there was nothing to integrate with.
+La spec per questa feature è insolita in un modo importante: ha una sezione **Considerazioni di Integrazione**. Questa sezione non esiste nella spec dello Scenario 1, perché lo Scenario 1 era greenfield — non c'era nulla con cui integrarsi.
 
-Read the Integration Considerations section carefully. It contains three distinct things:
+Leggi attentamente la sezione Considerazioni di Integrazione. Contiene tre cose distinte:
 
-**A table of files that will be modified.** `src/types/task.ts`, `src/services/taskService.ts`, `src/routes/tasks.ts`. Not `src/server.ts` — that file doesn't need to change and the spec says so explicitly. This prevents an AI from "helpfully" touching the server file when it doesn't need to.
+**Una tabella dei file che verranno modificati.** `src/types/task.ts`, `src/services/taskService.ts`, `src/routes/tasks.ts`. Non `src/server.ts` — quel file non ha bisogno di cambiare e la spec lo dice esplicitamente. Questo impedisce a un'AI di "utilmente" toccare il file server quando non ne ha bisogno.
 
-**A table of files that must NOT be modified.** This is the brownfield developer's equivalent of the Out of Scope section. Naming what must not change is as important as naming what must change. An AI given this spec knows that `server.ts` is off-limits.
+**Una tabella dei file che NON devono essere modificati.** Questo è l'equivalente brownfield della sezione Fuori Scope. Nominare cosa non deve cambiare è importante quanto nominare cosa deve cambiare. Un'AI a cui viene data questa spec sa che `server.ts` è fuori limite.
 
-**Backward compatibility constraints written out explicitly.** The `Task` interface is extended, not replaced. The `PATCH /tasks/:id` handler requires no logic changes. No existing method signatures change. These constraints are stated in the spec — not assumed, not hoped for, but explicitly documented as requirements that must be verified before the work is considered done.
+**Vincoli di compatibilità con le versioni precedenti scritti esplicitamente.** L'interfaccia `Task` viene estesa, non sostituita. Il handler `PATCH /tasks/:id` non richiede modifiche alla logica. Nessuna firma di metodo esistente cambia. Questi vincoli sono indicati nella spec — non assunti, non sperati, ma esplicitamente documentati come requisiti che devono essere verificati prima che il lavoro sia considerato completo.
 
-Notice that AC-06 in the acceptance criteria reads: *"All existing 001-task-api acceptance criteria (AC-01 through AC-09 from that spec) continue to pass."* A spec for a brownfield feature explicitly includes the existing spec's acceptance criteria as acceptance criteria. This is how SDD prevents regressions.
+Nota che CA-06 nei criteri di accettazione recita: *"Tutti i criteri di accettazione di 001-task-api (CA-01 fino a CA-09 da quella spec) continuano a passare."* Una spec per una feature brownfield include esplicitamente i criteri di accettazione della spec esistente come criteri di accettazione. Così l'SDD previene le regressioni.
 
-### Step 3: The Plan
+### Passo 3: Il Piano
 
 **File:** [`.specify/specs/002-task-assignment/plan.md`](./.specify/specs/002-task-assignment/plan.md)
 
-The plan's Architecture Overview is the shortest of all three scenarios. That's correct. No architectural changes are needed — the three-layer structure from Scenario 1 handles this feature without modification. The plan acknowledges this explicitly: "the change is data-model driven."
+La sezione Panoramica Architetturale del piano è la più breve di tutti e tre gli scenari. Questo è corretto. Non sono necessari cambiamenti architetturali — la struttura a tre livelli dello Scenario 1 gestisce questa feature senza modifiche. Il piano lo riconosce esplicitamente: "il cambiamento è guidato dal modello dei dati."
 
-The data model section shows something worth studying: the `UpdateTaskInput` interface now has `assignee?: TaskAssignee | null`. The `null` value is not a mistake. It's the mechanism for *clearing* an assignment. This three-state design (`undefined` = no change, `null` = clear, `TaskAssignee` = set) is a deliberate technical decision that lives in the plan — not in the spec (which only said "a task can be unassigned") and not in the tasks file (which is too granular for this kind of design reasoning).
+La sezione del modello dei dati mostra qualcosa che vale studiare: l'interfaccia `UpdateTaskInput` ora ha `assignee?: TaskAssignee | null`. Il valore `null` non è un errore. È il meccanismo per *rimuovere* un'assegnazione. Questo design a tre stati (`undefined` = nessun cambiamento, `null` = rimuovi, `TaskAssignee` = imposta) è una decisione tecnica deliberata che vive nel piano — non nella spec (che ha solo detto "si può rimuovere un'assegnazione") e non nel file delle attività (che è troppo granulare per questo tipo di ragionamento progettuale).
 
-This is what the plan phase is for: turning a requirement like "you can remove an assignment" into a precise technical decision about type shapes.
+Questo è a cosa serve la fase di piano: trasformare un requisito come "puoi rimuovere un'assegnazione" in una decisione tecnica precisa sulle forme dei tipi.
 
-### Step 4: The Tasks
+### Passo 4: Le Attività
 
 **File:** [`.specify/specs/002-task-assignment/tasks.md`](./.specify/specs/002-task-assignment/tasks.md)
 
-Eight tasks for a feature that changes three files. This may feel like over-specification, but look at what the granularity catches: T006 specifically handles the `undefined`/`null`/`TaskAssignee` three-way logic in the `update()` method. The Notes section calls out the `null` vs `undefined` distinction in JavaScript and warns against moving the logic to the route handler.
+Otto attività per una feature che cambia tre file. Potrebbe sembrare una sovra-specificazione, ma guarda cosa cattura la granularità: T006 gestisce specificamente la logica a tre vie `undefined`/`null`/`TaskAssignee` nel metodo `update()`. La sezione Note segnala la distinzione `null` vs `undefined` in JavaScript e mette in guardia contro lo spostamento della logica nel route handler.
 
-Without this granularity, an AI assistant might implement the `null` case incorrectly (treating `null` as `undefined` and not clearing the assignee), or might drift the logic into the route handler (violating the constitution's "routes handle HTTP" principle). The tasks file is specific enough to prevent both mistakes.
+Senza questa granularità, un assistente AI potrebbe implementare il caso `null` in modo errato (trattando `null` come `undefined` e non rimuovendo l'assignee), o potrebbe spostare la logica nel route handler (violando il principio "le route gestiscono HTTP" della constitution). Il file delle attività è abbastanza specifico da prevenire entrambi gli errori.
 
-Also notice the final note: *"If you feel the urge to create a new file, re-read the Integration Considerations section of the spec."* This is a guard rail. When working with AI assistants on brownfield features, the AI sometimes generates new files instead of modifying existing ones, because new files are easier than understanding what already exists. The tasks file explicitly names this anti-pattern.
+Nota anche l'ultima nota: *"Se senti l'impulso di creare un nuovo file, rileggi la sezione Considerazioni di Integrazione della spec."* Questo è un guardrail. Quando si lavora con assistenti AI su feature brownfield, l'AI a volte genera nuovi file invece di modificare quelli esistenti, perché i nuovi file sono più facili che capire cosa esiste già. Il file delle attività nomina esplicitamente questo anti-pattern.
 
-### Step 5: The Code
+### Passo 5: Il Codice
 
 **Directory:** [`src/`](./src/)
 
-The files in this directory are the *modified* versions of the Scenario 1 code. They contain `// CHANGE FROM SCENARIO 1` headers and `// NEW` / `// CHANGED` inline comments throughout.
+I file in questa directory sono le versioni *modificate* del codice dello Scenario 1. Contengono intestazioni `// MODIFICA RISPETTO ALLO SCENARIO 1` e commenti inline `// NUOVO` / `// MODIFICATO` in tutto il codice.
 
-Read the code in this order:
+Leggi il codice in questo ordine:
 
-1. [`src/types/assignment.ts`](./src/types/assignment.ts) — The extended types. Notice how `TaskAssignee` is a new interface, but `Task`, `CreateTaskInput`, and `UpdateTaskInput` are just extended with optional fields. The file shows the "unchanged" and "extended" sections explicitly.
+1. [`src/types/assignment.ts`](./src/types/assignment.ts) — I tipi estesi. Nota come `TaskAssignee` sia una nuova interfaccia, ma `Task`, `CreateTaskInput` e `UpdateTaskInput` siano semplicemente estesi con campi opzionali. Il file mostra esplicitamente le sezioni "invariato" e "esteso".
 
-2. [`src/services/taskService.ts`](./src/services/taskService.ts) — The extended service. Find the three `// NEW` blocks: the `validateAssignee()` private method, the assignee handling in `create()`, and the three-way assignee logic in `update()`. Everything else is the same as Scenario 1.
+2. [`src/services/taskService.ts`](./src/services/taskService.ts) — Il service esteso. Trova i tre blocchi `// NUOVO`: il metodo privato `validateAssignee()`, la gestione dell'assignee in `create()`, e la logica a tre vie dell'assignee in `update()`. Tutto il resto è uguale allo Scenario 1.
 
-3. [`src/routes/tasks.ts`](./src/routes/tasks.ts) — The minimally changed routes. Two `// NEW` lines added: `assignee: req.body.assignee` in the `POST /` and `PATCH /:id` handlers. Nothing else changed. The route file is nearly identical to Scenario 1 — which is exactly what the plan predicted.
+3. [`src/routes/tasks.ts`](./src/routes/tasks.ts) — Le route con modifiche minime. Due righe `// NUOVO` aggiunte: `assignee: req.body.assignee` negli handler `POST /` e `PATCH /:id`. Nient'altro è cambiato. Il file delle route è quasi identico allo Scenario 1 — esattamente come aveva previsto il piano.
 
 ---
 
-## SDD Learning Points
+## Punti Chiave dell'SDD
 
-**The Integration Considerations section is what makes brownfield SDD safe.** Without it, adding a feature to an existing API is a guessing game. Which files need to change? Which fields are safe to modify? Which existing tests must not break? SDD's Integration Considerations section makes all of this explicit — before the AI writes a single line of code. The result is a spec that can be handed to an AI with confidence that it will not accidentally break the existing API.
+**La sezione Considerazioni di Integrazione è ciò che rende sicuro l'SDD brownfield.** Senza di essa, aggiungere una feature a un'API esistente è un gioco di supposizioni. Quali file devono cambiare? Quali campi è sicuro modificare? Quali test esistenti non devono rompersi? La sezione Considerazioni di Integrazione dell'SDD rende tutto ciò esplicito — prima che l'AI scriva una singola riga di codice. Il risultato è una spec che può essere data a un'AI con la certezza che non romperà accidentalmente l'API esistente.
 
-**Spec drift is prevented by spec continuity.** Notice that this scenario's spec references the previous spec directly: *"Builds on: 001-task-api."* The acceptance criteria explicitly include the previous spec's criteria as a requirement. This is how SDD prevents one of the most common problems in brownfield development: a new feature that works in isolation but breaks the existing behavior it was supposed to extend. The spec makes that requirement explicit, the plan honors it, and the tasks verify it.
+**La deriva della spec è prevenuta dalla continuità della spec.** Nota che la spec di questo scenario fa riferimento direttamente alla spec precedente: *"Costruita su: 001-task-api."* I criteri di accettazione includono esplicitamente i criteri della spec precedente come requisiti. Così l'SDD previene uno dei problemi più comuni nello sviluppo brownfield: una nuova feature che funziona in isolamento ma rompe il comportamento esistente che avrebbe dovuto estendere. La spec rende esplicito quel requisito, il piano lo rispetta, e le attività lo verificano.
 
-**The plan is where "simple" requirements become precise technical decisions.** The product manager's request was "add task assignment." The spec translated it into user stories and functional requirements. But it took the plan phase to surface the subtle technical question: how does a `PATCH` request *remove* an assignment? The answer (`null` in the request body) is a deliberate design decision. It's in the plan because that's the right phase for it — after requirements are clear, before tasks are written.
+**Il piano è dove i requisiti "semplici" diventano decisioni tecniche precise.** La richiesta del product manager era "aggiungi l'assegnazione delle attività". La spec l'ha tradotta in user story e requisiti funzionali. Ma ci è voluta la fase di piano per portare in superficie la sottile domanda tecnica: come fa una richiesta `PATCH` a *rimuovere* un'assegnazione? La risposta (`null` nel corpo della richiesta) è una decisione progettuale deliberata. È nel piano perché è la fase giusta per essa — dopo che i requisiti sono chiari, prima che le attività siano scritte.

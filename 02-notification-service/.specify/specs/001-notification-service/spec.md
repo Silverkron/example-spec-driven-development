@@ -1,70 +1,70 @@
 # Spec: Taskly Notification Service
 
-**Spec ID:** 001-notification-service
-**Status:** Approved
-**Author:** Taskly Engineering
+**ID Spec:** 001-notification-service
+**Stato:** Approvata
+**Autore:** Taskly Engineering
 
 ---
 
-## Overview
+## Panoramica
 
-The Taskly team has received user feedback that team members miss task updates — they don't notice when a task they care about is created or its status changes. The team has decided to add notifications.
+Il team di Taskly ha ricevuto feedback dagli utenti che i membri del team perdono gli aggiornamenti alle attività — non si accorgono quando un'attività a cui tengono viene creata o il suo stato cambia. Il team ha deciso di aggiungere le notifiche.
 
-Rather than embedding notification logic directly in the existing task API server, the team has chosen to build a **separate notification microservice**. This keeps the API server focused on task management, makes the notification system independently deployable, and allows the notification delivery mechanism to be changed or extended without touching the core API.
+Invece di incorporare la logica delle notifiche direttamente nel server API delle attività esistente, il team ha scelto di costruire un **notification microservice separato**. Questo mantiene il server API focalizzato sulla gestione delle attività, rende il sistema di notifiche distribuibile indipendentemente, e permette di cambiare o estendere il meccanismo di delivery delle notifiche senza toccare l'API principale.
 
-This spec covers the first version of the notification service: a lightweight HTTP service that receives notification events from the task API and delivers them. For the initial version, "delivery" means logging the notification to stdout and sending a basic email via a transactional email provider.
-
----
-
-## User Stories
-
-1. **As a team member,** I want to receive an email when a new task is created so that I can be aware of new work items without actively checking the app.
-2. **As a team member,** I want to receive an email when a task's status changes so that I know when work has progressed or been completed.
-3. **As the task API,** I want to send a notification event to a separate service so that my response time to clients is not blocked by notification delivery.
-4. **As the Taskly engineering team,** I want the notification service to be deployable and testable independently of the task API so that we can update notification logic without redeploying the entire backend.
-5. **As the Taskly engineering team,** I want notification failures to be logged and surfaced without crashing the task API so that a broken notification pipeline does not affect core task management.
+Questa spec copre la prima versione del notification service: un service HTTP leggero che riceve eventi di notifica dall'API delle attività e li consegna. Per la versione iniziale, "consegna" significa registrare la notifica su stdout e inviare un'email di base tramite un provider di email transazionale.
 
 ---
 
-## Functional Requirements
+## User Story
 
-- **FR-01:** The notification service must expose a `POST /notify` endpoint that the task API can call when a task event occurs.
-- **FR-02:** The endpoint must accept a JSON payload that includes: the event type (e.g., `TASK_CREATED`, `TASK_UPDATED`), the task ID, the task title, and the new status.
-- **FR-03:** The service must log every received notification event to stdout, including the event type, task ID, and timestamp.
-- **FR-04:** The service must attempt to send an email notification for every received event. The email must include the event type, task title, and new status.
-- **FR-05:** The recipient email address must be configurable via an environment variable (`NOTIFICATION_RECIPIENT_EMAIL`). For the initial version, all notifications are sent to a single configured address.
-- **FR-06:** The service must return HTTP 200 and a JSON confirmation when a notification is successfully received and queued for delivery.
-- **FR-07:** If the incoming request body is missing required fields, the service must return HTTP 400 with a descriptive error.
-- **FR-08:** If delivery fails (e.g., the email provider is unreachable), the service must log the failure and return HTTP 500 — it must not silently discard the failure.
-- **FR-09:** The service must be startable locally without external dependencies, using a "dry run" delivery mode that logs the notification instead of sending a real email when `NODE_ENV=development`.
+1. **Come membro del team,** voglio ricevere un'email quando viene creata una nuova attività, così posso essere consapevole dei nuovi elementi di lavoro senza controllare attivamente l'app.
+2. **Come membro del team,** voglio ricevere un'email quando lo stato di un'attività cambia, così so quando il lavoro è progredito o completato.
+3. **Come server API delle attività,** voglio inviare un evento di notifica a un service separato, così il mio tempo di risposta ai client non è bloccato dalla delivery delle notifiche.
+4. **Come team di engineering di Taskly,** voglio che il notification service sia distribuibile e testabile indipendentemente dall'API delle attività, così possiamo aggiornare la logica delle notifiche senza ridistribuire l'intero backend.
+5. **Come team di engineering di Taskly,** voglio che i fallimenti delle notifiche vengano registrati e segnalati senza mandare in crash l'API delle attività, così una pipeline di notifiche rotta non influisce sulla gestione principale delle attività.
 
 ---
 
-## Non-Functional Requirements
+## Requisiti Funzionali
 
-- **NFR-01:** The service must respond to `POST /notify` within 100ms when running in dry-run mode (i.e., when no real email is sent).
-- **NFR-02:** The service must be stateless. It does not persist notification history. Each incoming request is processed independently.
-- **NFR-03:** The service must not store or log full email addresses in request logs — only the domain portion (e.g., `user@example.com` logged as `***@example.com`).
-- **NFR-04:** The `POST /notify` endpoint must be callable from the task API running on a different port on the same host without CORS issues (same-origin or CORS not applicable for server-to-server calls).
-
----
-
-## Out of Scope
-
-- User-specific notification preferences (who receives which events) — all events go to the single configured recipient.
-- Notification history or read receipts — the service does not store records of sent notifications.
-- Push notifications, SMS, or Slack integration — email and stdout logging only.
-- Retry logic for failed deliveries — failures are logged and reported but not retried automatically.
-- Authentication of the `POST /notify` caller — the endpoint is trusted-network only in this version.
-- A web UI or dashboard for notifications.
+- **RF-01:** Il notification service deve esporre un endpoint `POST /notify` che l'API delle attività può chiamare quando si verifica un evento su un'attività.
+- **RF-02:** L'endpoint deve accettare un payload JSON che include: il tipo di evento (es. `TASK_CREATED`, `TASK_UPDATED`), l'ID dell'attività, il titolo dell'attività e il nuovo stato.
+- **RF-03:** Il service deve registrare ogni evento di notifica ricevuto su stdout, inclusi il tipo di evento, l'ID dell'attività e il timestamp.
+- **RF-04:** Il service deve tentare di inviare una notifica email per ogni evento ricevuto. L'email deve includere il tipo di evento, il titolo dell'attività e il nuovo stato.
+- **RF-05:** L'indirizzo email del destinatario deve essere configurabile tramite una variabile d'ambiente (`NOTIFICATION_RECIPIENT_EMAIL`). Per la versione iniziale, tutte le notifiche vengono inviate a un singolo indirizzo configurato.
+- **RF-06:** Il service deve restituire HTTP 200 e una conferma JSON quando una notifica è stata ricevuta con successo e messa in coda per la delivery.
+- **RF-07:** Se il corpo della richiesta in arrivo è privo di campi obbligatori, il service deve restituire HTTP 400 con un errore descrittivo.
+- **RF-08:** Se la delivery fallisce (es. il provider email non è raggiungibile), il service deve registrare il fallimento e restituire HTTP 500 — non deve scartare silenziosamente il fallimento.
+- **RF-09:** Il service deve essere avviabile localmente senza dipendenze esterne, usando una modalità "dry run" che registra la notifica invece di inviare un'email reale quando `NODE_ENV=development`.
 
 ---
 
-## Acceptance Criteria
+## Requisiti Non Funzionali
 
-- **AC-01:** `POST /notify` with a valid payload returns HTTP 200 and `{ "received": true }`.
-- **AC-02:** `POST /notify` with a missing `eventType` field returns HTTP 400 and a JSON error body identifying `eventType` as the missing field.
-- **AC-03:** When `NODE_ENV=development`, a received notification is logged to stdout and no real email is sent.
-- **AC-04:** The log output for a received notification includes the event type, task ID, and an ISO 8601 timestamp.
-- **AC-05:** The service starts on the port defined by `PORT` (defaulting to `3001` to avoid conflict with the task API on `3000`).
-- **AC-06:** A delivery failure results in HTTP 500 and a log entry that includes the error message — no stack trace in the HTTP response body.
+- **RNF-01:** Il service deve rispondere a `POST /notify` entro 100ms quando in esecuzione in modalità dry-run (cioè quando nessuna email reale viene inviata).
+- **RNF-02:** Il service deve essere stateless. Non persiste la cronologia delle notifiche. Ogni richiesta in arrivo viene elaborata indipendentemente.
+- **RNF-03:** Il service non deve memorizzare né registrare indirizzi email completi nei log delle richieste — solo la porzione del dominio (es. `user@example.com` registrato come `***@example.com`).
+- **RNF-04:** L'endpoint `POST /notify` deve essere chiamabile dal server API in esecuzione su una porta diversa dello stesso host senza problemi CORS (non applicabile per chiamate server-to-server).
+
+---
+
+## Fuori Scope
+
+- Preferenze di notifica specifiche per utente (chi riceve quali eventi) — tutti gli eventi vanno al singolo destinatario configurato.
+- Cronologia delle notifiche o conferme di lettura — il service non memorizza record delle notifiche inviate.
+- Notifiche push, SMS o integrazione Slack — solo email e logging su stdout.
+- Logica di retry per le delivery fallite — i fallimenti vengono registrati e segnalati ma non ritentati automaticamente.
+- Autenticazione del chiamante `POST /notify` — l'endpoint è trusted-network only in questa versione.
+- Un'interfaccia web o dashboard per le notifiche.
+
+---
+
+## Criteri di Accettazione
+
+- **CA-01:** `POST /notify` con un payload valido restituisce HTTP 200 e `{ "received": true }`.
+- **CA-02:** `POST /notify` con un campo `eventType` mancante restituisce HTTP 400 e un corpo JSON di errore che identifica `eventType` come campo mancante.
+- **CA-03:** Quando `NODE_ENV=development`, una notifica ricevuta viene registrata su stdout e nessuna email reale viene inviata.
+- **CA-04:** L'output del log per una notifica ricevuta include il tipo di evento, l'ID dell'attività e un timestamp ISO 8601.
+- **CA-05:** Il service si avvia sulla porta definita da `PORT` (con default a `3001` per evitare conflitti con l'API delle attività su `3000`).
+- **CA-06:** Un fallimento di delivery produce HTTP 500 e un log che include il messaggio di errore — nessun stack trace nel corpo della risposta HTTP.

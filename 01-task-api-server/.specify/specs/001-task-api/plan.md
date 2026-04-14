@@ -1,40 +1,40 @@
-# Plan: Taskly REST API Server
+# Piano: Taskly REST API Server
 
 **Spec:** [001-task-api/spec.md](./spec.md)
-**Status:** Approved
+**Stato:** Approvato
 
 ---
 
-## Technical Context
+## Contesto Tecnico
 
 - **Runtime:** Node.js 20 LTS
-- **Language:** TypeScript 5.x, strict mode enabled
-- **HTTP framework:** Express 4.x
-- **Storage:** In-memory (a plain Map keyed by task ID) — no database for this iteration
-- **ID generation:** `crypto.randomUUID()` from Node's built-in `crypto` module — no external package needed
-- **Testing:** Vitest for unit tests, Supertest + Vitest for integration tests
+- **Linguaggio:** TypeScript 5.x, strict mode abilitato
+- **Framework HTTP:** Express 4.x
+- **Storage:** In memoria (una semplice `Map` con chiave l'ID dell'attività) — nessun database per questa iterazione
+- **Generazione ID:** `crypto.randomUUID()` dal modulo `crypto` integrato di Node — nessun pacchetto esterno necessario
+- **Testing:** Vitest per unit test, Supertest + Vitest per integration test
 
 ---
 
-## Architecture Overview
+## Panoramica Architetturale
 
-The server follows a three-layer architecture:
+Il server segue un'architettura a tre livelli:
 
 ```
-HTTP request
+Richiesta HTTP
     ↓
-[ routes/tasks.ts ]       ← parses request, calls service, returns HTTP response
+[ routes/tasks.ts ]          ← analizza la richiesta, chiama il service, restituisce la risposta HTTP
     ↓
-[ services/taskService.ts ]  ← business logic, validation, in-memory storage
+[ services/taskService.ts ]  ← logica di business, validazione, storage in memoria
     ↓
-[ types/task.ts ]           ← shared TypeScript interfaces used by both layers
+[ types/task.ts ]            ← interfacce TypeScript condivise tra i due livelli
 ```
 
-`server.ts` wires together the Express app, mounts the task router, and registers error-handling middleware. It has no business logic.
+`server.ts` collega l'app Express, monta il router delle attività e registra il middleware di gestione degli errori. Non contiene logica di business.
 
 ---
 
-## Data Model
+## Modello dei Dati
 
 ```typescript
 // types/task.ts
@@ -42,12 +42,12 @@ HTTP request
 type TaskStatus = 'todo' | 'in-progress' | 'done';
 
 interface Task {
-  id: string;           // UUID, assigned on creation
-  title: string;        // non-empty string
-  description?: string; // optional free text
-  status: TaskStatus;   // defaults to 'todo' on creation
-  createdAt: string;    // ISO 8601 timestamp
-  updatedAt: string;    // ISO 8601 timestamp, updated on every PATCH
+  id: string;           // UUID, assegnato alla creazione
+  title: string;        // stringa non vuota
+  description?: string; // testo libero opzionale
+  status: TaskStatus;   // default 'todo' alla creazione
+  createdAt: string;    // timestamp ISO 8601
+  updatedAt: string;    // timestamp ISO 8601, aggiornato ad ogni PATCH
 }
 
 interface CreateTaskInput {
@@ -64,85 +64,85 @@ interface UpdateTaskInput {
 
 ---
 
-## API Contracts
+## Contratti API
 
-### Create a task
-
-| | |
-|---|---|
-| **Method** | `POST` |
-| **Path** | `/tasks` |
-| **Request body** | `{ "title": "string (required)", "description": "string (optional)" }` |
-| **Success response** | `201 Created` — full `Task` object |
-| **Error responses** | `400 Bad Request` — `{ "error": "title is required" }` |
-
-### List all tasks
+### Creare un'attività
 
 | | |
 |---|---|
-| **Method** | `GET` |
-| **Path** | `/tasks` |
-| **Request body** | None |
-| **Success response** | `200 OK` — array of `Task` objects (empty array if none exist) |
+| **Metodo** | `POST` |
+| **Percorso** | `/tasks` |
+| **Corpo richiesta** | `{ "title": "stringa (obbligatoria)", "description": "stringa (opzionale)" }` |
+| **Risposta successo** | `201 Created` — oggetto `Task` completo |
+| **Risposte errore** | `400 Bad Request` — `{ "error": "title is required" }` |
 
-### Get a task by ID
-
-| | |
-|---|---|
-| **Method** | `GET` |
-| **Path** | `/tasks/:id` |
-| **Request body** | None |
-| **Success response** | `200 OK` — single `Task` object |
-| **Error responses** | `404 Not Found` — `{ "error": "Task not found" }` |
-
-### Update a task
+### Elencare tutte le attività
 
 | | |
 |---|---|
-| **Method** | `PATCH` |
-| **Path** | `/tasks/:id` |
-| **Request body** | Any subset of `{ "title": string, "description": string, "status": TaskStatus }` |
-| **Success response** | `200 OK` — full updated `Task` object |
-| **Error responses** | `400 Bad Request` — invalid field values; `404 Not Found` — task does not exist |
+| **Metodo** | `GET` |
+| **Percorso** | `/tasks` |
+| **Corpo richiesta** | Nessuno |
+| **Risposta successo** | `200 OK` — array di oggetti `Task` (array vuoto se non ne esistono) |
 
-### Delete a task
+### Recuperare un'attività tramite ID
 
 | | |
 |---|---|
-| **Method** | `DELETE` |
-| **Path** | `/tasks/:id` |
-| **Request body** | None |
-| **Success response** | `204 No Content` — empty body |
-| **Error responses** | `404 Not Found` — `{ "error": "Task not found" }` |
+| **Metodo** | `GET` |
+| **Percorso** | `/tasks/:id` |
+| **Corpo richiesta** | Nessuno |
+| **Risposta successo** | `200 OK` — singolo oggetto `Task` |
+| **Risposte errore** | `404 Not Found` — `{ "error": "Task not found" }` |
+
+### Aggiornare un'attività
+
+| | |
+|---|---|
+| **Metodo** | `PATCH` |
+| **Percorso** | `/tasks/:id` |
+| **Corpo richiesta** | Qualsiasi sottoinsieme di `{ "title": string, "description": string, "status": TaskStatus }` |
+| **Risposta successo** | `200 OK` — oggetto `Task` aggiornato completo |
+| **Risposte errore** | `400 Bad Request` — valori di campo non validi; `404 Not Found` — l'attività non esiste |
+
+### Eliminare un'attività
+
+| | |
+|---|---|
+| **Metodo** | `DELETE` |
+| **Percorso** | `/tasks/:id` |
+| **Corpo richiesta** | Nessuno |
+| **Risposta successo** | `204 No Content` — corpo vuoto |
+| **Risposte errore** | `404 Not Found` — `{ "error": "Task not found" }` |
 
 ---
 
-## Implementation Approach
+## Approccio Implementativo
 
-### Phase 1: Types and interfaces
-Define the `Task`, `CreateTaskInput`, and `UpdateTaskInput` interfaces in `types/task.ts`. This is the foundation — all other files depend on it.
+### Fase 1: Tipi e interfacce
+Definire le interfacce `Task`, `CreateTaskInput` e `UpdateTaskInput` in `types/task.ts`. Questa è la fondazione — tutti gli altri file dipendono da essa.
 
-### Phase 2: Service layer
-Implement `TaskService` in `services/taskService.ts`. The service owns the in-memory store (a `Map<string, Task>`) and exposes five methods: `create`, `findAll`, `findById`, `update`, `delete`. All validation logic lives here. This phase can be fully unit-tested without Express.
+### Fase 2: Layer service
+Implementare `TaskService` in `services/taskService.ts`. Il service possiede lo store in memoria (una `Map<string, Task>`) ed espone cinque metodi: `create`, `findAll`, `findById`, `update`, `delete`. Tutta la logica di validazione vive qui. Questa fase può essere completamente testata con unit test senza Express.
 
-### Phase 3: Route handlers
-Implement the five route handlers in `routes/tasks.ts`. Each handler delegates to the service and maps service results or errors to HTTP responses. No business logic here — only request parsing and response serialization.
+### Fase 3: Route handler
+Implementare i cinque route handler in `routes/tasks.ts`. Ogni handler delega al service e mappa i risultati o gli errori del service alle risposte HTTP. Nessuna logica di business qui — solo parsing delle richieste e serializzazione delle risposte.
 
-### Phase 4: Server wiring and error handling
-Implement `server.ts`: create the Express app, mount the task router at `/tasks`, register a global error-handling middleware that catches `AppError` instances and serializes them as JSON. Start the server.
+### Fase 4: Collegamento del server e gestione degli errori
+Implementare `server.ts`: creare l'app Express, montare il router delle attività su `/tasks`, registrare un middleware globale di gestione degli errori che cattura le istanze di `AppError` e le serializza come JSON. Avviare il server.
 
 ---
 
 ## Constitution Check
 
-- ✅ TypeScript strict mode — declared in technical context, enforced by `tsconfig.json`
-- ✅ No `any` types — all interfaces are explicit; storage typed as `Map<string, Task>`
-- ✅ Routes handle HTTP, services handle business logic — enforced by architecture overview and phase separation
-- ✅ Types define contracts — all entities defined in `types/task.ts` before any implementation
-- ✅ No logic in `server.ts` — server file scope restricted to middleware wiring and listener startup
-- ✅ Unit tests for service methods — specified in Phase 2 (Vitest)
-- ✅ Integration tests for routes — specified in Phase 3 (Supertest + Vitest)
-- ✅ All errors are typed — `AppError` class carries HTTP status code
-- ✅ Validation errors return 400, not-found errors return 404 — defined in API contracts
-- ✅ File naming follows `camelCase` convention — `taskService.ts`, `tasks.ts`
-- ✅ Route paths use `kebab-case` plural nouns — `/tasks`, `/tasks/:id`
+- ✅ TypeScript strict mode — dichiarato nel contesto tecnico, imposto da `tsconfig.json`
+- ✅ Nessun tipo `any` — tutte le interfacce sono esplicite; storage tipizzato come `Map<string, Task>`
+- ✅ Le route gestiscono HTTP, i service gestiscono la logica di business — imposto dalla panoramica architetturale e dalla separazione delle fasi
+- ✅ I tipi definiscono i contratti — tutte le entità definite in `types/task.ts` prima di qualsiasi implementazione
+- ✅ Nessuna logica in `server.ts` — scope del file server limitato al collegamento del middleware e all'avvio del listener
+- ✅ Unit test per i metodi dei service — specificati nella Fase 2 (Vitest)
+- ✅ Integration test per le route — specificati nella Fase 3 (Supertest + Vitest)
+- ✅ Tutti gli errori sono tipizzati — classe `AppError` porta il codice di stato HTTP
+- ✅ Errori di validazione restituiscono 400, errori "non trovato" restituiscono 404 — definiti nei contratti API
+- ✅ Nomenclatura file in `camelCase` — `taskService.ts`, `tasks.ts`
+- ✅ Percorsi route in `kebab-case` con sostantivi plurali — `/tasks`, `/tasks/:id`

@@ -1,19 +1,19 @@
 /**
- * TaskService — extended version for spec 002-task-assignment.
+ * TaskService — versione estesa per la spec 002-task-assignment.
  *
- * CHANGE FROM SCENARIO 1: This file is the updated version of
- * 01-task-api-server/src/services/taskService.ts. Changes are marked with
- * "// NEW" or "// CHANGED" comments and reference the relevant spec requirement.
+ * MODIFICA RISPETTO ALLO SCENARIO 1: Questo file è la versione aggiornata di
+ * 01-task-api-server/src/services/taskService.ts. Le modifiche sono segnate con
+ * commenti "// NUOVO" o "// MODIFICATO" e fanno riferimento al requisito spec pertinente.
  *
- * Summary of changes:
- *   - Added private `validateAssignee()` method (T004)
- *   - `create()` now accepts and stores `input.assignee` (T005)
- *   - `update()` handles undefined/null/TaskAssignee for the assignee field (T006)
+ * Riepilogo delle modifiche:
+ *   - Aggiunto metodo privato `validateAssignee()` (T004)
+ *   - `create()` ora accetta e memorizza `input.assignee` (T005)
+ *   - `update()` gestisce undefined/null/TaskAssignee per il campo assignee (T006)
  *
- * All other methods (findAll, findById, delete) are unchanged.
+ * Tutti gli altri metodi (findAll, findById, delete) sono invariati.
  *
- * See spec: .specify/specs/002-task-assignment/spec.md
- * See plan: .specify/specs/002-task-assignment/plan.md — Phase 2
+ * Spec: .specify/specs/002-task-assignment/spec.md
+ * Piano: .specify/specs/002-task-assignment/plan.md — Fase 2
  */
 
 import crypto from 'crypto';
@@ -41,16 +41,16 @@ export class TaskService {
   private readonly store = new Map<string, Task>();
 
   /**
-   * Create a new task, optionally with an assignee.
-   * CHANGED: now handles input.assignee — validates it if present and stores it on the task.
-   * Implements FR-01, FR-02, FR-07 from 002-task-assignment/spec.md
+   * Crea una nuova attività, opzionalmente con un assegnatario.
+   * MODIFICATO: ora gestisce input.assignee — lo valida se presente e lo memorizza sull'attività.
+   * Implementa RF-01, RF-02, RF-07 da 002-task-assignment/spec.md
    */
   create(input: CreateTaskInput): Task {
     if (!input.title || input.title.trim() === '') {
       throw new AppError('title is required', 400);
     }
 
-    // NEW — FR-02, FR-07: validate assignee structure if provided
+    // NUOVO — RF-02, RF-07: valida la struttura dell'assignee se fornita
     if (input.assignee !== undefined) {
       this.validateAssignee(input.assignee);
     }
@@ -61,7 +61,7 @@ export class TaskService {
       id: crypto.randomUUID(),
       title: input.title.trim(),
       description: input.description,
-      // NEW — FR-01, FR-05: only include assignee if provided; omit entirely otherwise
+      // NUOVO — RF-01, RF-05: includi assignee solo se fornito; ometti completamente altrimenti
       ...(input.assignee !== undefined ? { assignee: input.assignee } : {}),
       status: 'todo',
       createdAt: now,
@@ -85,13 +85,13 @@ export class TaskService {
   }
 
   /**
-   * Update a task's title, description, status, and/or assignee.
-   * CHANGED: now handles three cases for the assignee field:
-   *   - undefined: no assignee change (existing behavior preserved — backward compat)
-   *   - null: clear the assignee (FR-04)
-   *   - TaskAssignee: set or replace the assignee (FR-03)
+   * Aggiorna il titolo, la descrizione, lo stato e/o l'assegnatario di un'attività.
+   * MODIFICATO: ora gestisce tre casi per il campo assignee:
+   *   - undefined: nessun cambiamento dell'assignee (comportamento esistente preservato — compatibilità)
+   *   - null: rimuove l'assignee (RF-04)
+   *   - TaskAssignee: imposta o sostituisce l'assignee (RF-03)
    *
-   * Implements FR-03, FR-04, FR-07, FR-08 from 002-task-assignment/spec.md
+   * Implementa RF-03, RF-04, RF-07, RF-08 da 002-task-assignment/spec.md
    */
   update(id: string, input: UpdateTaskInput): Task {
     const task = this.findById(id);
@@ -103,19 +103,19 @@ export class TaskService {
       );
     }
 
-    // NEW — FR-07: validate assignee structure if a non-null value is provided
+    // NUOVO — RF-07: valida la struttura dell'assignee se viene fornito un valore non-null
     if (input.assignee !== undefined && input.assignee !== null) {
       this.validateAssignee(input.assignee);
     }
 
-    // Build the updated task, applying only the fields present in the input.
-    // The assignee field requires explicit three-way handling.
+    // Costruisce l'attività aggiornata, applicando solo i campi presenti nell'input.
+    // Il campo assignee richiede una gestione esplicita a tre vie.
     const assigneeUpdate: { assignee?: TaskAssignee } =
       input.assignee === null
-        ? {} // FR-04: null means clear — produce an object without assignee
+        ? {} // RF-04: null significa rimuovi — produce un oggetto senza assignee
         : input.assignee !== undefined
-          ? { assignee: input.assignee } // FR-03: set or replace
-          : task.assignee !== undefined   // undefined means no change — preserve existing
+          ? { assignee: input.assignee } // RF-03: imposta o sostituisce
+          : task.assignee !== undefined   // undefined significa nessun cambiamento — preserva l'esistente
             ? { assignee: task.assignee }
             : {};
 
@@ -124,8 +124,8 @@ export class TaskService {
       ...(input.title !== undefined ? { title: input.title.trim() } : {}),
       ...(input.description !== undefined ? { description: input.description } : {}),
       ...(input.status !== undefined ? { status: input.status } : {}),
-      ...assigneeUpdate, // NEW — handles all three assignee cases
-      updatedAt: new Date().toISOString(), // FR-08: assignment changes update updatedAt
+      ...assigneeUpdate, // NUOVO — gestisce tutti e tre i casi dell'assignee
+      updatedAt: new Date().toISOString(), // RF-08: i cambiamenti di assegnazione aggiornano updatedAt
     };
 
     this.store.set(id, updated);
@@ -138,9 +138,9 @@ export class TaskService {
   }
 
   /**
-   * NEW — Validate that a TaskAssignee has both required fields.
-   * Implements FR-07: reject assignee objects missing userId or displayName.
-   * Private because validation is an internal concern — callers see AppError(400).
+   * NUOVO — Valida che un TaskAssignee abbia entrambi i campi obbligatori.
+   * Implementa RF-07: rifiuta gli oggetti assignee privi di userId o displayName.
+   * Privato perché la validazione è una responsabilità interna — i chiamanti vedono AppError(400).
    */
   private validateAssignee(assignee: TaskAssignee): void {
     if (!assignee.userId || assignee.userId.trim() === '') {

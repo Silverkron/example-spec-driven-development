@@ -1,136 +1,136 @@
-# Plan: Task Assignment
+# Piano: Assegnazione delle Attività
 
 **Spec:** [002-task-assignment/spec.md](./spec.md)
-**Status:** Approved
-**Extends:** [001-task-api plan](../../../../01-task-api-server/.specify/specs/001-task-api/plan.md)
+**Stato:** Approvato
+**Estende:** [piano 001-task-api](../../../../01-task-api-server/.specify/specs/001-task-api/plan.md)
 
 ---
 
-## Technical Context
+## Contesto Tecnico
 
-No changes to the existing stack. This plan modifies three files in the existing task API:
+Nessun cambiamento allo stack esistente. Questo piano modifica tre file nell'API delle attività esistente:
 
-- **Runtime:** Node.js 20 LTS (unchanged)
-- **Language:** TypeScript 5.x, strict mode (unchanged)
-- **HTTP framework:** Express 4.x (unchanged)
-- **Storage:** In-memory `Map<string, Task>` (unchanged)
+- **Runtime:** Node.js 20 LTS (invariato)
+- **Linguaggio:** TypeScript 5.x, strict mode (invariato)
+- **Framework HTTP:** Express 4.x (invariato)
+- **Storage:** `Map<string, Task>` in memoria (invariato)
 
-The scope of this plan is deliberately narrow: add the `assignee` field to types, handle it in the service, and verify the route handlers already forward it correctly. No new files are required.
+Lo scope di questo piano è deliberatamente ristretto: aggiungere il campo `assignee` ai tipi, gestirlo nel service, e verificare che i route handler lo inoltrino già correttamente. Non sono richiesti nuovi file.
 
 ---
 
-## Architecture Overview
+## Panoramica Architetturale
 
-No architectural changes. The existing three-layer structure (types → service → routes) handles the assignment feature without modification. The change is **data-model driven**: extending the `Task` interface flows naturally through the layers.
+Nessun cambiamento architetturale. La struttura a tre livelli esistente (types → service → routes) gestisce la feature di assegnazione senza modifiche. Il cambiamento è **guidato dal modello dei dati**: estendere l'interfaccia `Task` scorre naturalmente attraverso i livelli.
 
 ```
 PATCH /tasks/:id  { assignee: { userId: "u1", displayName: "Alice" } }
     ↓
-routes/tasks.ts         ← unchanged: already forwards req.body to service input
+routes/tasks.ts          ← invariato: già inoltra req.body ai tipi di input del service
     ↓
-services/taskService.ts ← extended: validate and merge assignee in update()
+services/taskService.ts  ← esteso: valida e unisce l'assignee in update()
     ↓
-types/task.ts           ← extended: TaskAssignee interface, assignee? on Task
+types/task.ts            ← esteso: interfaccia TaskAssignee, assignee? su Task
 ```
 
 ---
 
-## Data Model
+## Modello dei Dati
 
-Changes are **additive only**. The existing `Task`, `CreateTaskInput`, and `UpdateTaskInput` interfaces are extended — not replaced.
+I cambiamenti sono **solo additivi**. Le interfacce esistenti `Task`, `CreateTaskInput` e `UpdateTaskInput` vengono estese — non sostituite.
 
 ```typescript
-// New interface — added to src/types/task.ts
+// Nuova interfaccia — aggiunta a src/types/task.ts
 interface TaskAssignee {
   userId: string;
   displayName: string;
 }
 
-// Extended — assignee field added (optional)
+// Estesa — campo assignee aggiunto (opzionale)
 interface Task {
   id: string;
   title: string;
   description?: string;
   status: TaskStatus;
-  assignee?: TaskAssignee;  // NEW — FR-01
+  assignee?: TaskAssignee;  // NUOVO — RF-01
   createdAt: string;
   updatedAt: string;
 }
 
-// Extended — assignee field added (optional)
+// Estesa — campo assignee aggiunto (opzionale)
 interface CreateTaskInput {
   title: string;
   description?: string;
-  assignee?: TaskAssignee;  // NEW — FR-02
+  assignee?: TaskAssignee;  // NUOVO — RF-02
 }
 
-// Extended — assignee field added (optional, null to clear)
+// Estesa — campo assignee aggiunto (opzionale, null per rimuovere)
 interface UpdateTaskInput {
   title?: string;
   description?: string;
   status?: TaskStatus;
-  assignee?: TaskAssignee | null;  // NEW — FR-03, FR-04: null clears the assignment
+  assignee?: TaskAssignee | null;  // NUOVO — RF-03, RF-04: null rimuove l'assegnazione
 }
 ```
 
-The `assignee` field in `UpdateTaskInput` is typed as `TaskAssignee | null` rather than just `TaskAssignee | undefined`. This distinction matters:
-- `undefined` (field absent from the request): do not change the existing assignee.
-- `null` (field explicitly set to null): clear the existing assignee.
-- `TaskAssignee` (field present with a value): set or replace the assignee.
+Il campo `assignee` in `UpdateTaskInput` è tipizzato come `TaskAssignee | null` invece di solo `TaskAssignee | undefined`. Questa distinzione è importante:
+- `undefined` (campo assente dalla richiesta): non cambiare l'assignee esistente.
+- `null` (campo impostato esplicitamente a null): rimuovere l'assignee esistente.
+- `TaskAssignee` (campo presente con un valore): impostare o sostituire l'assignee.
 
 ---
 
-## API Contracts
+## Contratti API
 
-Only the `POST /tasks` and `PATCH /tasks/:id` endpoints are affected. Their paths, methods, and success status codes do not change. The only change is the addition of an optional `assignee` field in request and response bodies.
+Solo gli endpoint `POST /tasks` e `PATCH /tasks/:id` sono interessati. I loro percorsi, metodi e codici di stato di successo non cambiano. L'unico cambiamento è l'aggiunta di un campo `assignee` opzionale nel corpo delle richieste e risposte.
 
-### Create a task (extended)
-
-| | |
-|---|---|
-| **Method** | `POST` |
-| **Path** | `/tasks` |
-| **Request body** | `{ "title": "string", "description"?: "string", "assignee"?: { "userId": "string", "displayName": "string" } }` |
-| **Success response** | `201 Created` — full `Task` object, now including `assignee` if one was provided |
-| **New error case** | `400 Bad Request` — `assignee` object provided but missing `userId` or `displayName` |
-| **Backward compat** | Requests without `assignee` behave identically to before — response does not include `assignee` field |
-
-### Update a task (extended)
+### Creare un'attività (esteso)
 
 | | |
 |---|---|
-| **Method** | `PATCH` |
-| **Path** | `/tasks/:id` |
-| **Request body** | Any subset of `{ "title": string, "description": string, "status": TaskStatus, "assignee": TaskAssignee \| null }` |
-| **Success response** | `200 OK` — full updated `Task` object |
-| **New behavior** | `"assignee": null` clears the assignee; `"assignee": { ... }` sets or replaces it |
-| **New error case** | `400 Bad Request` — `assignee` object provided but missing `userId` or `displayName` |
-| **Backward compat** | Requests without `assignee` field behave identically to before |
+| **Metodo** | `POST` |
+| **Percorso** | `/tasks` |
+| **Corpo richiesta** | `{ "title": "string", "description"?: "string", "assignee"?: { "userId": "string", "displayName": "string" } }` |
+| **Risposta successo** | `201 Created` — oggetto `Task` completo, ora includendo `assignee` se uno è stato fornito |
+| **Nuovo caso di errore** | `400 Bad Request` — oggetto `assignee` fornito ma mancante di `userId` o `displayName` |
+| **Compatibilità** | Le richieste senza `assignee` si comportano in modo identico a prima — la risposta non include il campo `assignee` |
 
-All other endpoints (`GET /tasks`, `GET /tasks/:id`, `DELETE /tasks/:id`) are **read-only with respect to this change** — they return the `assignee` field when present, and the response shape is otherwise unchanged.
+### Aggiornare un'attività (esteso)
+
+| | |
+|---|---|
+| **Metodo** | `PATCH` |
+| **Percorso** | `/tasks/:id` |
+| **Corpo richiesta** | Qualsiasi sottoinsieme di `{ "title": string, "description": string, "status": TaskStatus, "assignee": TaskAssignee \| null }` |
+| **Risposta successo** | `200 OK` — oggetto `Task` aggiornato completo |
+| **Nuovo comportamento** | `"assignee": null` rimuove l'assignee; `"assignee": { ... }` lo imposta o lo sostituisce |
+| **Nuovo caso di errore** | `400 Bad Request` — oggetto `assignee` fornito ma mancante di `userId` o `displayName` |
+| **Compatibilità** | Le richieste senza campo `assignee` si comportano in modo identico a prima |
+
+Tutti gli altri endpoint (`GET /tasks`, `GET /tasks/:id`, `DELETE /tasks/:id`) sono **di sola lettura rispetto a questo cambiamento** — restituiscono il campo `assignee` quando presente, e la forma della risposta è altrimenti invariata.
 
 ---
 
-## Implementation Approach
+## Approccio Implementativo
 
-### Phase 1: Extend types
-Add `TaskAssignee` interface and extend `Task`, `CreateTaskInput`, and `UpdateTaskInput` in `src/types/task.ts`.
+### Fase 1: Estendere i tipi
+Aggiungere l'interfaccia `TaskAssignee` ed estendere `Task`, `CreateTaskInput` e `UpdateTaskInput` in `src/types/task.ts`.
 
-### Phase 2: Extend service methods
-In `taskService.ts`, add a private `validateAssignee()` helper that checks both `userId` and `displayName` are non-empty strings (throws `AppError(400)` if not). Update `create()` to accept and store `assignee`. Update `update()` to handle `assignee: undefined` (no change), `assignee: null` (clear), and `assignee: TaskAssignee` (set/replace).
+### Fase 2: Estendere i metodi del service
+In `taskService.ts`, aggiungere un metodo privato `validateAssignee()` che verifica che sia `userId` che `displayName` siano stringhe non vuote (lancia `AppError(400)` se no). Aggiornare `create()` per accettare e memorizzare `assignee`. Aggiornare `update()` per gestire `assignee: undefined` (nessun cambiamento), `assignee: null` (rimuovi) e `assignee: TaskAssignee` (imposta/sostituisci).
 
-### Phase 3: Verify route passthrough
-Verify that `routes/tasks.ts` already forwards `req.body.assignee` to the service input types. With the types extended in Phase 1, TypeScript will catch any gap at compile time. Minimal or no code change expected.
+### Fase 3: Verificare il passthrough delle route
+Verificare che `routes/tasks.ts` già inoltri `req.body.assignee` ai tipi di input del service. Con i tipi estesi nella Fase 1, TypeScript rileverà qualsiasi lacuna al momento della compilazione. Cambiamenti minimi o assenti al codice previsti.
 
 ---
 
 ## Constitution Check
 
-- ✅ TypeScript strict mode — `assignee?: TaskAssignee` is fully typed; `null` case is explicit in `UpdateTaskInput`
-- ✅ No `any` types — `TaskAssignee` is a typed interface; no casting
-- ✅ Backward compatibility — all new fields are optional; existing tests are preserved (NFR-01)
-- ✅ Routes handle HTTP, services handle business logic — assignee validation in `taskService.ts`, not in the route handler
-- ✅ Types define contracts — `TaskAssignee` defined in `types/task.ts` before service or route modification
-- ✅ No new files required — change is contained to three existing files, exactly as specified in the spec's Integration Considerations
-- ✅ Existing tests must pass — no removal or renaming of existing fields, methods, or routes
-- ✅ Validation errors return 400 — `validateAssignee()` throws `AppError(400)`
+- ✅ TypeScript strict mode — `assignee?: TaskAssignee` è completamente tipizzato; il caso `null` è esplicito in `UpdateTaskInput`
+- ✅ Nessun tipo `any` — `TaskAssignee` è un'interfaccia tipizzata; nessun casting
+- ✅ Compatibilità con versioni precedenti — tutti i nuovi campi sono opzionali; i test esistenti sono preservati (RNF-01)
+- ✅ Le route gestiscono HTTP, i service gestiscono la logica di business — validazione dell'assignee in `taskService.ts`, non nel route handler
+- ✅ I tipi definiscono i contratti — `TaskAssignee` definita in `types/task.ts` prima di qualsiasi modifica al service o alle route
+- ✅ Nessun nuovo file richiesto — il cambiamento è contenuto in tre file esistenti, esattamente come specificato nelle Considerazioni di Integrazione della spec
+- ✅ I test esistenti devono passare — nessuna rimozione o rinominazione di campi, metodi o route esistenti
+- ✅ Gli errori di validazione restituiscono 400 — `validateAssignee()` lancia `AppError(400)`

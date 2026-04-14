@@ -1,18 +1,19 @@
 /**
- * Taskly API Server — entry point.
+ * Taskly API Server — punto di ingresso.
  *
- * NOTE: This repository is educational. There is no package.json or tsconfig.json.
- * The code demonstrates SDD implementation patterns, not a production build setup.
- * To run this in a real project, you would add Express as a dependency and configure
- * TypeScript compilation with `"strict": true` and `"module": "NodeNext"`.
+ * NOTA: Questo repository è educativo. Non è presente package.json né tsconfig.json.
+ * Il codice dimostra i pattern implementativi dell'SDD, non una configurazione di build
+ * per la produzione. Per eseguire questo in un progetto reale, aggiungi Express come
+ * dipendenza e configura la compilazione TypeScript con `"strict": true` e
+ * `"module": "NodeNext"`.
  *
- * This file's only responsibilities:
- *   1. Create the Express app and apply middleware
- *   2. Mount route modules
- *   3. Register global error handling
- *   4. Start the HTTP listener
+ * Le uniche responsabilità di questo file:
+ *   1. Creare l'app Express e applicare il middleware
+ *   2. Montare i moduli delle route
+ *   3. Registrare la gestione globale degli errori
+ *   4. Avviare il listener HTTP
  *
- * Constitution: "No logic in server.ts"
+ * Constitution: "Nessuna logica in server.ts"
  */
 
 import express from 'express';
@@ -22,21 +23,21 @@ import { createTaskRouter } from './routes/tasks.js';
 
 const app = express();
 
-// Parse JSON request bodies — required for POST and PATCH handlers
+// Analizza i corpi delle richieste JSON — necessario per i handler POST e PATCH
 app.use(express.json());
 
-// Instantiate the service and mount the task router
-// The service is created here and injected into the router factory.
-// Constitution: "Dependency injection over global state."
+// Istanzia il service e monta il router delle attività.
+// Il service viene creato qui e iniettato nella factory del router.
+// Constitution: "Dependency injection invece di stato globale."
 const taskService = new TaskService();
 app.use('/tasks', createTaskRouter(taskService));
 
 /**
- * Global error-handling middleware.
+ * Middleware globale di gestione degli errori.
  *
- * Constitution: "Routes must not leak internal errors to clients."
- * AppError instances are serialized as structured JSON responses.
- * Any non-AppError (unexpected exceptions) becomes a generic 500.
+ * Constitution: "Le route non devono esporre errori interni ai client."
+ * Le istanze di AppError vengono serializzate come risposte JSON strutturate.
+ * Qualsiasi non-AppError (eccezioni inaspettate) diventa un generico 500.
  */
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof AppError) {
@@ -44,15 +45,15 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     return;
   }
 
-  // Unexpected error — do not expose internal details to the client
-  console.error('Unhandled error:', err);
+  // Errore inaspettato — non esporre dettagli interni al client
+  console.error('Errore non gestito:', err);
   res.status(500).json({ error: 'Internal server error' });
 });
 
 const PORT = process.env.PORT ?? '3000';
 
 app.listen(Number(PORT), () => {
-  console.log(`Taskly API listening on http://localhost:${PORT}`);
+  console.log(`Taskly API in ascolto su http://localhost:${PORT}`);
 });
 
 export { app };

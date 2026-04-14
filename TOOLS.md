@@ -1,66 +1,66 @@
-# SDD Tooling Landscape — Early 2026
+# Panoramica degli Strumenti SDD — Inizio 2026
 
-Spec-Driven Development has produced a small but maturing ecosystem of tools. This page covers the three most widely used options as of early 2026, along with a comparison table to help you choose.
+Lo Spec-Driven Development ha prodotto un ecosistema di strumenti piccolo ma in maturazione. Questa pagina copre le tre opzioni più diffuse a inizio 2026, con una tabella comparativa per aiutarti a scegliere.
 
 ---
 
 ## GitHub Spec Kit
 
-**Type:** Open-source CLI
-**Workflow:** Four phases — specify → plan → tasks → implement
+**Tipo:** CLI open source
+**Flusso di lavoro:** Quattro fasi — specify → plan → tasks → implement
 
-Spec Kit is the closest thing to a reference implementation of the SDD methodology. It was developed by GitHub and follows the four-phase workflow described in this repository. The CLI scaffolds the `.specify/` folder structure, provides commands to move a feature through each phase, and is designed to be agent-agnostic — the same spec artifacts can be consumed by Claude Code, GitHub Copilot, Gemini CLI, Cursor, or any other AI coding assistant that can read files.
+Spec Kit è la cosa più vicina a un'implementazione di riferimento della metodologia SDD. È stato sviluppato da GitHub e segue il flusso di lavoro a quattro fasi descritto in questo repository. La CLI crea la struttura della cartella `.specify/`, fornisce comandi per far avanzare una feature attraverso ogni fase, ed è progettata per essere indipendente dall'agente — gli stessi artefatti spec possono essere consumati da Claude Code, GitHub Copilot, Gemini CLI, Cursor, o qualsiasi altro assistente AI in grado di leggere file.
 
-The central concept in Spec Kit is the **constitution**: a project-level principles file that is included in every AI session to ensure consistency across phases and features. When you run `spec-kit implement`, it combines the constitution, the spec, the plan, and the tasks into a structured prompt that the AI uses as its grounding context.
+Il concetto centrale di Spec Kit è la **constitution**: un file dei principi a livello di progetto che viene incluso in ogni sessione AI per garantire coerenza tra le fasi e le feature. Quando esegui `spec-kit implement`, combina la constitution, la spec, il piano e le attività in un prompt strutturato che l'AI usa come contesto fondante.
 
-**Key differentiator:** Agent-agnostic design. You are not locked into a specific AI provider or editor. The artifacts are plain Markdown files that live in your repository alongside your code.
+**Differenziatore chiave:** Design indipendente dall'agente. Non sei vincolato a un provider AI o un editor specifico. Gli artefatti sono file Markdown semplici che vivono nel repository insieme al codice.
 
-**Best fit for:** Teams that use multiple AI tools, or that want the spec artifacts to be version-controlled and visible in pull requests. Also a strong choice for teams that want to enforce a consistent spec process across contributors.
+**Più adatto a:** Team che usano più strumenti AI, o che vogliono gli artefatti spec sotto version control e visibili nelle pull request. È anche una scelta solida per i team che vogliono imporre un processo spec coerente tra i contributori.
 
 ---
 
 ## AWS Kiro
 
-**Type:** VS Code extension
-**Workflow:** Three phases — specify → plan → execute
+**Tipo:** Estensione VS Code
+**Flusso di lavoro:** Tre fasi — specify → plan → execute
 
-Kiro is Amazon's entry into the SDD space, shipped as a VS Code extension. Its workflow simplifies the four-phase model into three phases by merging the tasks breakdown into the execute phase — Kiro generates granular tasks internally as part of execution rather than producing a separate `tasks.md` artifact.
+Kiro è l'ingresso di Amazon nello spazio SDD, distribuito come estensione VS Code. Il suo flusso di lavoro semplifica il modello a quattro fasi in tre fasi, unendo la suddivisione delle attività nella fase execute — Kiro genera attività granulari internamente come parte dell'esecuzione, invece di produrre un artefatto `tasks.md` separato.
 
-Kiro has deeper integration with the AWS ecosystem than other tools: it understands AWS service naming conventions, can pull context from your CloudFormation or CDK stacks, and produces plans that reference AWS-specific patterns (Lambda, DynamoDB, API Gateway, etc.) when those services are in scope.
+Kiro ha un'integrazione più profonda con l'ecosistema AWS rispetto agli altri strumenti: comprende le convenzioni di denominazione dei servizi AWS, può estrarre contesto dai tuoi stack CloudFormation o CDK, e produce piani che fanno riferimento a pattern specifici AWS (Lambda, DynamoDB, API Gateway, ecc.) quando questi servizi rientrano nello scope.
 
-**Key differentiator:** Tighter VS Code integration and first-class AWS awareness. If your project is AWS-native, Kiro reduces the overhead of specifying infrastructure constraints explicitly — it infers them from your existing stack configuration.
+**Differenziatore chiave:** Integrazione VS Code più stretta e consapevolezza AWS nativa. Se il tuo progetto è AWS-native, Kiro riduce il sovraccarico di specificare vincoli infrastrutturali esplicitamente — li inferisce dalla configurazione dello stack esistente.
 
-**Best fit for:** AWS-native projects, teams already committed to VS Code, and developers who prefer a more guided in-editor experience over a CLI workflow.
+**Più adatto a:** Progetti AWS-native, team già impegnati con VS Code, e sviluppatori che preferiscono un'esperienza più guidata nell'editor rispetto a un flusso di lavoro CLI.
 
 ---
 
 ## Tessl Framework
 
-**Type:** Spec-first development framework
-**Workflow:** Living-spec approach — the spec stays synchronized with code during and after implementation
+**Tipo:** Framework di sviluppo spec-first
+**Flusso di lavoro:** Approccio living-spec — la spec rimane sincronizzata con il codice durante e dopo l'implementazione
 
-Tessl takes a different architectural stance from Spec Kit and Kiro. Rather than treating the spec as a document that informs implementation and is then set aside, Tessl maintains a **living spec**: a structured representation of your application's intended behavior that is continuously synchronized with the actual code. When you change an implementation detail, Tessl can detect **spec drift** — a divergence between what the spec says and what the code does — and surface it during review.
+Tessl prende una posizione architetturale diversa da Spec Kit e Kiro. Invece di trattare la spec come un documento che informa l'implementazione e poi viene messo da parte, Tessl mantiene una **living spec**: una rappresentazione strutturata del comportamento previsto dell'applicazione che viene continuamente sincronizzata con il codice effettivo. Quando cambi un dettaglio implementativo, Tessl può rilevare **spec drift** — una divergenza tra ciò che dice la spec e ciò che fa il codice — e segnalarlo durante la revisione.
 
-(*Spec drift* is the gradual erosion of the spec's accuracy over time as implementation evolves without corresponding spec updates. It is a common failure mode in long-lived projects.)
+(*Spec drift* è l'erosione graduale dell'accuratezza della spec nel tempo, man mano che l'implementazione evolve senza aggiornamenti corrispondenti alla spec. È un punto di fallimento comune nei progetti longevi.)
 
-Tessl's spec format is more structured than plain Markdown — it uses a schema-aware format that enables automated consistency checking. This makes it more powerful but also more opinionated: you adopt Tessl's format, not your own.
+Il formato spec di Tessl è più strutturato del semplice Markdown — usa un formato con schema che abilita la verifica automatica della coerenza. Questo lo rende più potente ma anche più opinionato: adotti il formato di Tessl, non il tuo.
 
-**Key differentiator:** Living spec and drift detection. For teams that want the spec to remain authoritative throughout the product's lifecycle — not just at the moment of initial implementation — Tessl provides tooling that other approaches do not.
+**Differenziatore chiave:** Living spec e rilevamento del drift. Per i team che vogliono che la spec rimanga autorevole per tutto il ciclo di vita del prodotto — non solo al momento dell'implementazione iniziale — Tessl fornisce strumenti che altri approcci non hanno.
 
-**Best fit for:** Products with long maintenance windows, teams with high developer turnover (where spec accuracy has onboarding value), and organizations that want to enforce spec-code consistency as part of their CI pipeline.
+**Più adatto a:** Prodotti con lunghe finestre di manutenzione, team con alto turnover di sviluppatori (dove l'accuratezza della spec ha valore per l'onboarding), e organizzazioni che vogliono imporre la coerenza spec-codice come parte della pipeline CI.
 
 ---
 
-## Comparison
+## Confronto
 
-| Tool | Approach | Spec format | Agent / Editor | Best for |
+| Strumento | Approccio | Formato spec | Agente / Editor | Più adatto a |
 |---|---|---|---|---|
-| GitHub Spec Kit | Four-phase CLI (specify → plan → tasks → implement) | Plain Markdown in `.specify/` | Agent-agnostic (Claude Code, Copilot, Gemini, Cursor, etc.) | Teams using multiple AI tools; spec-as-code in version control |
-| AWS Kiro | Three-phase VS Code extension (specify → plan → execute) | Structured Markdown in VS Code sidebar | VS Code + AWS | AWS-native projects; in-editor guided experience |
-| Tessl Framework | Living spec (continuously synchronized) | Schema-aware structured format | Framework-specific | Long-lived products; drift detection; spec accuracy over time |
+| GitHub Spec Kit | CLI a quattro fasi (specify → plan → tasks → implement) | Markdown semplice in `.specify/` | Indipendente dall'agente (Claude Code, Copilot, Gemini, Cursor, ecc.) | Team che usano più strumenti AI; spec-as-code nel version control |
+| AWS Kiro | Estensione VS Code a tre fasi (specify → plan → execute) | Markdown strutturato nella sidebar VS Code | VS Code + AWS | Progetti AWS-native; esperienza guidata nell'editor |
+| Tessl Framework | Living spec (continuamente sincronizzata) | Formato strutturato con schema | Specifico del framework | Prodotti longevi; rilevamento del drift; accuratezza della spec nel tempo |
 
 ---
 
-All three tools share the same underlying insight: unstructured one-shot prompting does not scale. Where they differ is in how much they ask you to commit to their specific workflow and format. Spec Kit minimizes lock-in by keeping everything in plain Markdown. Kiro minimizes friction for VS Code + AWS users. Tessl maximizes long-term spec fidelity at the cost of adopting a more opinionated format.
+Tutti e tre gli strumenti condividono la stessa intuizione di fondo: il prompting one-shot non strutturato non scala. Dove differiscono è nel quanto chiedono di impegnarsi nel loro specifico flusso di lavoro e formato. Spec Kit minimizza il lock-in mantenendo tutto in Markdown semplice. Kiro minimizza l'attrito per gli utenti VS Code + AWS. Tessl massimizza la fedeltà della spec a lungo termine al costo di adottare un formato più opinionato.
 
-The scenarios in this repository follow the Spec Kit model — four phases, plain Markdown, no lock-in — because it is the most general-purpose approach and the easiest to understand without installing anything.
+Gli scenari in questo repository seguono il modello Spec Kit — quattro fasi, Markdown semplice, nessun lock-in — perché è l'approccio più generale e il più facile da capire senza installare nulla.
